@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fichas Legales - Rag Jurídico</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <div class="header-logo">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 7a5 5 0 015 5v1h-2v-2a3 3 0 00-6 0v2H7v-2a3 3 0 00-6 0v2H2v-2A5 5 0 0112 7zM2 12s3-3 5-3 5 3 5 3-3 3-5 3-5zm0-5A2 2 0 014 7v2H2a2 2 0 01-2-2zM4 12a1 1 0 011-1h6a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1v-2zm0 4a3 3 0 013-3h4a3 3 0 013 3v2a3 3 0 01-3 3h-4a3 3 0 01-3-3v-2">
+                    </path>
+                </svg>
+                <span>Rag Jurídico</span>
+            </div>
+            <nav class="header-nav">
+                <a href="/" class="nav-link active">Inicio</a>
+                <a href="/fichas" class="nav-link active">Fichas</a>
+                <a href="/consultar" class="nav-link">Consultar</a>
+                <a href="/api/health" class="nav-link" target="_blank">Health</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <section class="page-header">
+            <div class="page-title">
+                <h1>Fichas Legales Venezolanas</h1>
+                <p>Consulta y explora los principales documentos legales de Venezuela</p>
+            </div>
+        </section>
+
+        <section class="fichas-grid">
+            <!-- Fichas se cargarán dinámicamente -->
+            <div class="fichas-loading">
+                <div class="spinner"></div>
+                <p>Cargando fichas legales...</p>
+            </div>
+        </section>
+
+        <section class="consult-section" style="display: none;" id="consultSection">
+            <div class="consult-card">
+                <h2>Haz una Consulta Legal</h2>
+                <p>Selecciona una ficha y haz una pregunta, o escribe una pregunta general:</p>
+                <div class="input-group">
+                    <input type="text" id="consultQuestion" placeholder="¿Qué dice la ley sobre...?">
+                    <button class="btn-consult" onclick="consultLegal()">Consultar</button>
+                </div>
+                <div class="consult-result" id="consultResult" style="margin-top: 20px; display: none;"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <div class="footer-content">
+            <p>Rag Jurídico v2.0.0 | Hackatón Venezuela INNOVA 2026 - Reto 3</p>
+            <p>Repositorio: <a href="https://github.com/Migbolivar/rag-juridico" target="_blank">GitHub</a></p>
+        </div>
+    </footer>
+
+    <script>
+        // Cargar fichas al iniciar
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFichas();
+
+            // Consultar legal
+            document.getElementById('consultQuestion').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    consultLegal();
+                }
+            });
+        });
+
+        async function loadFichas() {
+            try {
+                const res = await fetch('/api/legal/fichas');
+                const data = await res.json();
+
+                const grid = document.querySelector('.fichas-grid');
+                const loading = document.querySelector('.fichas-loading');
+                loading.style.display = 'none';
+                grid.innerHTML = '';
+
+                data.fichas.forEach((ficha, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'ficha-card';
+                    card.innerHTML = `
+                        <div class="ficha-header">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 7a5 5 0 015 5v1h-2v-2a3 3 0 00-6 0v2H7v-2a3 3 0 00-6 0v2H2v-2A5 5 0 0112 7zM2 12s3-3 5-3 5 3 5 3-3 3-5 3-5zm0-5A2 2 0 014 7v2H2a2 2 0 01-2-2z">
+                                </path>
+                            </svg>
+                            <h3>${ficha.titulo}</h3>
+                        </div>
+                        <p class="ficha-desc">${ficha.pregunta_ejemplo}</p>
+                        <button class="ficha-btn" onclick="selectFicha('${Object.keys(data.fichas)[index]}', '${ficha.titulo}')">Ver Detalle</button>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                // Agregar evento click a cada carta
+                setTimeout(() => {
+                    document.querySelectorAll('.ficha-card').forEach(card => {
+                        card.addEventListener('click', function() {
+                            const titulo = this.querySelector('h3').textContent;
+                            selectFicha('', titulo);
+                        });
+                    });
+                }, 100);
+
+            } catch (err) {
+                console.error('Error cargando fichas:', err);
+                grid.innerHTML = '<p class="error">Error cargando fichas legales</p>';
+            }
+        }
+
+        function selectFicha(docKey, titulo) {
+            const questionInput = document.getElementById('consultQuestion');
+            if (dataFichas[docKey] && dataFichas[docKey].pregungi) {
+                questionInput.value = dataFichas[docKey].pregungi;
+            } else {
+                questionInput.value = 'Consulta sobre ' + titulo;
+            }
+            // Mostrar sección de consulta
+            document.getElementById('consultSection').style.display = 'block';
+            questionInput.focus();
+        }
+
+        async function consultLegal() {
+            const question = document.getElementById('consultQuestion').value;
+            if (!question.trim()) return;
+
+            document.getElementById('consultResult').innerHTML = '<p>Consultando...</p>';
+            document.getElementById('consultResult').style.display = 'block';
+
+            try {
+                const res = await fetch('/api/legal/consult', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ question: question })
+                });
+                const data = await res.json();
+
+                const resultDiv = document.getElementById('consultResult');
+                resultDiv.innerHTML = '';
+                resultDiv.style.display = 'block';
+
+                if (data.error) {
+                    resultDiv.innerHTML = '<p class="error">' + data.error + '</p>';
+                    return;
+                }
+
+                if (data.resultados && data.resultados.length > 0) {
+                    // Mostrar resultados de búsqueda
+                    resultDiv.innerHTML = '<h4>Resultados encontrados:</h4><ul>' + 
+                        data.resultados.map(r => '<li><strong>' + (r.titulo || r.documento) + '</strong>: ' + r.contexto.substring(0, 200) + '...</li>').join('') + '</ul>';
+                } else if (data.resultado) {
+                    // Mostrar consulta específica
+                    const r = data.resultado;
+                    let html = '';
+                    if (r.documento) {
+                        html += '<p><strong>Documento:</strong> ' + r.documento + '</p>';
+                    }
+                    if (r.contexto) {
+                        html += '<p><strong>Contexto:</strong> ' + r.contexto.substring(0, 300) + '...</p>';
+                    }
+                    if (r.hallazgos && r.hallazgos.length > 0) {
+                        html += '<h5>Hallazgos:</h5><ul>' + r.hallazgos.map(h => '<li>' + h + '</li>').join('') + '</ul>';
+                    }
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = '<p>No se encontraron resultados para: ' + question + '</p>';
+                }
+            } catch (err) {
+                console.error('Error en consulta:', err);
+                document.getElementById('consultResult').innerHTML = '<p class="error">Error en la consulta</p>';
+            }
+        }
+
+        // Datos locales de las fichas para referencia rápida
+        const dataFichas = {
+            "constitucion": {"pregungi": "¿Cuáles son los derechos fundamentales garantizados por la Constitución?"},
+            "lottt": {"pregungi": "¿Cuáles son las normas sobre jornada de trabajo y horas extras?"},
+            "codigo_organico_tributario": {"pregungi": "¿Qué dice el Código Orgánico Tributario sobre los impuestos a las personas jurídicas?"},
+            "ley_seguro_social": {"pregungi": "¿Qué beneficios cubre la Ley del Seguro Social (IVSS)?"},
+            "loptt": {"pregungi": "¿Qué establece la LOPCYMAT sobre condiciones de seguridad en el trabajo?"},
+            "crbv": {"pregungi": "¿Cuáles son los derechos y deberes fundamentales de los ciudadanos?"}
+        };
+
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

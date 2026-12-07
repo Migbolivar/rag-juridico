@@ -1,0 +1,13 @@
+[build]
+  publish = "web"
+  function = "src/app.py"
+
+[functions]
+  # Netlify Functions will be in the .netlify/functions directory
+  # The Flask app needs to be adapted for Netlify Functions
+  # For now, this is a placeholder configuration
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
