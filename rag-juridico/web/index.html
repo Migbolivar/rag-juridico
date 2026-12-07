@@ -252,19 +252,43 @@
           </div>
           <h3 class="doc-title">${doc.titulo}</h3>
           <p class="doc-desc">${doc.desc}</p>
-          <button class="doc-ask" data-q="${escapeAttr(doc.pregunta)}" data-doc="${doc.id}">
+          <button class="doc-ask" data-q="${escapeAttr(doc.pregunta)}" data-doc="${doc.id}" aria-expanded="false" aria-controls="index-${doc.id}">
             Consultar sobre este documento
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </button>
+          <div class="doc-index-dropdown" id="index-${doc.id}" aria-hidden="true"></div>
         </article>
       `).join('');
 
       corpusGrid.querySelectorAll('.doc-ask').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
           e.stopPropagation();
-          const doc = btn.getAttribute('data-doc');
-          showDocIndex(doc);
-          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
+          const docId = btn.getAttribute('data-doc');
+          const card = btn.closest('.doc-card');
+          const panel = card ? card.querySelector('.doc-index-dropdown') : null;
+          const isOpen = btn.getAttribute('aria-expanded') === 'true';
+
+          // close other open dropdowns
+          corpusGrid.querySelectorAll('.doc-card.expanded').forEach(c => {
+            if (c === card) return;
+            c.classList.remove('expanded');
+            const b = c.querySelector('.doc-ask');
+            const p = c.querySelector('.doc-index-dropdown');
+            if (b) b.setAttribute('aria-expanded', 'false');
+            if (p) { p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); }
+          });
+
+          if (isOpen) {
+            btn.setAttribute('aria-expanded', 'false');
+            if (card) card.classList.remove('expanded');
+            if (panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
+            return;
+          }
+
+          btn.setAttribute('aria-expanded', 'true');
+          if (card) card.classList.add('expanded');
+          if (panel) { panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); panel.innerHTML = '<p class="doc-index-loading">Cargando índice...</p>'; }
+          await showDocIndex(docId, panel, btn);
         });
       });
     }
@@ -461,29 +485,26 @@
       return items;
     }
 
-    async function showDocIndex(docId) {
+    async function showDocIndex(docId, panel, btn) {
       const doc = CORPUS.find(d => d.id === docId);
-      if (!doc) return;
-      statusLine.innerHTML = '<span class="loading-dot"></span> Cargando índice del documento...';
-      resultsList.innerHTML = '';
-      clearBtn.style.display = 'inline-flex';
+      if (!doc || !panel) return;
       try {
         const meta = METADATA[doc.id] || {};
         let chunks = [];
-        try { chunks = await loadDocChunks(doc.id); } catch (e) { chunks = []; }
+        try { chunks = await loadDocChunks(doc.id); } catch (err) { chunks = []; }
         const indexItems = extractIndex(chunks);
 
-        // build fallback mini-structure from metadata
         const metaBits = [];
         if (meta.articulos) metaBits.push(`${meta.articulos} artículos`);
         if (meta.titulos) metaBits.push(`${meta.titulos} títulos`);
         if (meta.capitulos) metaBits.push(`${meta.capitulos} capítulos`);
-        const metaLine = metaBits.length ? `<p class="result-text" style="margin-top:8px;"><strong>Estructura detectada:</strong> ${escapeHtml(metaBits.join(', '))}.</p>` : '';
+        const metaLine = metaBits.length ? `<p class="result-text" style="margin-top:10px;"><strong>Estructura detectada:</strong> ${escapeHtml(metaBits.join(', '))}.</p>` : '';
         const metaNote = meta.nota ? `<p class="muted" style="margin-top:8px;">${escapeHtml(meta.nota)}</p>` : '';
 
         let indexHtml = '';
         if (indexItems.length) {
           indexHtml = `
+            <p class="doc-index-title">Índice detectado</p>
             <ol class="doc-index-list">
               ${indexItems.map(it => `
                 <li class="doc-index-item doc-index-${it.type.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}">
@@ -493,42 +514,37 @@
             </ol>`;
         } else {
           indexHtml = `
-            <p class="result-text">No se pudo extraer un índice estructurado automáticamente de este documento (puede ser un PDF escaneado o sin encabezados detectables).</p>
+            <p class="result-text">No se pudo extraer un índice estructurado automáticamente (puede ser PDF escaneado o sin encabezados detectables).</p>
             ${metaLine || ''}
             ${metaNote || ''}
             <p class="result-text" style="margin-top:10px;">Aun así puedes consultarlo por preguntas en lenguaje natural.</p>`;
         }
 
-        statusLine.textContent = `Índice del documento: ${doc.titulo}`;
-        resultsList.innerHTML = `
-          <article class="result-card answer-card">
-            <div class="result-source">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
-              <span>${escapeHtml(doc.titulo)}</span>
-            </div>
-            <p class="answer-intro">Índice completo detectado del documento (títulos, capítulos y disposiciones).</p>
-            ${indexHtml}
-            ${indexItems.length ? (metaLine + metaNote) : ''}
-            <div class="index-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-              <button class="btn-primary" id="askThisDocBtn">Hacer una pregunta sobre este documento</button>
-              <button class="btn-ghost" id="askSuggestedBtn">Usar pregunta sugerida</button>
-            </div>
-            <p class="answer-note">Índice extraído automáticamente del texto del corpus; puede variar según el formato del PDF.</p>
-          </article>`;
+        panel.innerHTML = `
+          ${indexHtml}
+          ${indexItems.length ? (metaLine + metaNote) : ''}
+          <div class="index-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+            <button class="btn-primary" type="button" data-ask-doc="${escapeAttr(doc.id)}">Hacer una pregunta sobre este documento</button>
+            <button class="btn-ghost" type="button" data-suggest-doc="${escapeAttr(doc.id)}">Usar pregunta sugerida</button>
+          </div>`;
 
-        document.getElementById('askThisDocBtn').addEventListener('click', () => {
-          questionInput.focus();
-          questionInput.placeholder = `Escribe tu pregunta sobre ${doc.titulo}...`;
+        const askBtnEl = panel.querySelector('[data-ask-doc]');
+        const suggestBtnEl = panel.querySelector('[data-suggest-doc]');
+        if (askBtnEl) askBtnEl.addEventListener('click', () => {
           questionInput.dataset.doc = doc.id;
+          questionInput.placeholder = `Escribe tu pregunta sobre ${doc.titulo}...`;
+          questionInput.focus();
+          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
         });
-        document.getElementById('askSuggestedBtn').addEventListener('click', () => {
+        if (suggestBtnEl) suggestBtnEl.addEventListener('click', () => {
           questionInput.value = doc.pregunta;
+          questionInput.dataset.doc = doc.id;
+          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
           runConsult(doc.pregunta, doc.id);
         });
       } catch (err) {
         console.error(err);
-        statusLine.textContent = `No se pudo cargar el índice de ${doc.titulo}`;
-        resultsList.innerHTML = `<article class="result-card"><p class="result-text">Ocurrió un error al cargar el índice. Intenta de nuevo.</p></article>`;
+        panel.innerHTML = `<p class="result-text">Ocurrió un error al cargar el índice. Intenta de nuevo.</p>`;
       }
     }
 

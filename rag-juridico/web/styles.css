@@ -208,3 +208,16 @@ code { background: #f0ebe3; padding: 2px 6px; border-radius: 4px; font-size: 0.9
 .doc-index-item.doc-index-disposiciones { background: #F7F4EF; }
 .index-actions .btn-primary { padding: 10px 16px; font-size: 0.88rem; }
 .index-actions .btn-ghost { padding: 10px 14px; }
+
+/* Inline doc index dropdown */
+.doc-card { position: relative; }
+.doc-index-dropdown { margin-top: 14px; border-top: 1px solid #EAE3D8; padding-top: 14px; display: none; }
+.doc-index-dropdown.open { display: block; }
+.doc-index-dropdown .doc-index-list { max-height: 360px; overflow: auto; padding-right: 4px; }
+.doc-index-dropdown .index-actions { margin-top: 12px; }
+.doc-card.expanded { border-color: #D8C8AE; box-shadow: 0 10px 28px rgba(44,42,39,0.08); }
+.doc-ask[aria-expanded="true"] { color: #6F5A3F; }
+.doc-index-loading { font-size: 0.85rem; color: var(--ink-muted); padding: 8px 0; }
+.doc-index-title { font-size: 0.8rem; font-weight: 700; color: #5E4A32; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; }
+.doc-ask svg { transition: transform 160ms ease; }
+.doc-ask[aria-expanded="true"] svg { transform: rotate(90deg); }
