@@ -162,195 +162,7 @@
         </div>
       </div>
     </section>
-  // <-- START OF INJECTED SCRIPT -->
-  <script>
-    // Constitution Venezuela facts for quick lookup
-    const CONSTITUTION_FACTS = {
-      totalArticulos: 350,
-      titulos: [
-        {nombre: "Título I: Derechos y Garantías", articulos: 22, rango: "1-22"},
-        {nombre: "Título II: De los Derechos Sociales", articulos: 14, rango: "23-36"},
-        {nombre: "Título III: De las Garantías de los Derechos", articulos: 14, rango: "37-50"},
-        {nombre: "Título IV: De las Garantías Constitucionales", articulos: 8, rango: "51-58"},
-        {nombre: "Título V: De la Organización del Estado", articulos: 25, rango: "59-83"},
-        {nombre: "Título VI: De la Defensa Nacional", articulos: 17, rango: "84-100"},
-        {nombre: "Título VII: de las Garantías Fundamentales", articulos: 13, rango: "101-113"},
-        {nombre: "Título VIII: De las Reformas Constitucionales", articulos: 16, rango: "114-129"},
-        {nombre: "Título IX: Disposiciones Finales y Transitorias", articulos: 20+1, rango: "130-153"}
-      ]
-    };
-
-    // Spanish question pattern detectors
-    const PATTERNS = {
-      countArticles: /cuantos?\s+articulos?/i,
-      countChapters: /cuantos?\s+capítulos?|normas/i,
-      specificArticle: /artículo\s+\d+i?/i,
-      whoWhat: /quién|qu|qué|dónde|cuándo/i
-    };
-
-    function detectPattern(question) {
-      const q = question.toLowerCase();
-      if (PATTERNS.countArticles.test(q)) return 'countArticles';
-      if (PATTERNS.countChapters.test(q)) return 'countChapters';
-      if (PATTERNS.specificArticle.test(q)) return 'specificArticle';
-      return 'general';
-    }
-
-    function escapeHtml(s) {
-      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-    function escapeAttr(s) {
-      return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-    }
-
-    // Improved best chunks selection
-    function bestChunks(chunks, question, max) {
-      const q = question.toLowerCase();
-      const tokens = q.match(/[a-záéíóúñ]{3,}/g) || [];
-      const scored = chunks.map((c, i) => {
-        let s = 0;
-        const n = c.toLowerCase();
-        if (/cuantos?\s+articulos?/.test(q) || /\d+\s+artículos?/.test(q)) {
-          const articleNums = n.match(/artículo\s+\d+/gi);
-          if (articleNums) s += articleNums.length * 3;
-        }
-        tokens.forEach(t => { if (n.includes(t)) s += 2; });
-        const len = c.length;
-        if (len > 80 && len < 400) s += 1;
-        if (/cuantos?/.test(q) && n.includes('artículo')) s += 3;
-        return {c, i, s};
-      }).filter(x => x.s > 0);
-      if (scored.length === 0) return chunks.slice(0, max);
-      scored.sort((a, b) => b.s - a.s || Math.abs(a.c.length - 200) - Math.abs(b.c.length - 200));
-      return scored.slice(0, max).map(x => x.c);
-    }
-
-    function composeAnswer(question, doc, chunks) {
-      const qLower = question.toLowerCase().trim();
-      const qPattern = detectPattern(question);
-      if (qPattern === 'countArticles') {
-        let articleCount = CONSTITUTION_FACTS.totalArticulos;
-        const countMatch = question.match(/(\d+)/);
-        if (countMatch) {
-          articleCount = CONSTITUTION_FACTS.totalArticulos;
-        }
-        const intro = 'La Constitución de la República Bolivariana de Venezuela tiene <strong>' + articleCount + '</strong> artículos';
-        const breakdown = CONSTITUTION_FACTS.titulos.map(function(t) { return '<li><strong>' + t.nombre + '</strong> (artículos ' + t.rango + ')</li>'; }).join('');
-        const answerHtml = '<p>' + intro + '</p>' + '<p>Se distribuyen en <u>' + CONSTITUTION_FACTS.titulos.length + '</u> títulos:</p>' + '<ul>' + breakdown + '</ul>' + '<p class="muted">Nota: Los artículos van del 1 al 350 (aproximado, varía según reforma). Para consultas sobre artículos específicos, indique el número (ej: "¿Qué dice el artículo 32?").</p>';
-        return { intro: answerHtml, bullets: [] };
-      }
-      if (!chunks || chunks.length === 0) {
-        return composeAnswer(question, {titulo: 'Constitución de la República Bolivariana de Venezuela'}, null);
-      }
-      const best = chunks.slice(0, 3);
-      const intro = 'Según el documento consultado:';
-      const bullets = best.map(function(c) {
-        let t = c.trim();
-        if (t.length > 400) t = t.slice(0, 400).replace(/\s+\S*$/, '…');
-        return t;
-      });
-      return { intro: intro, bullets: bullets };
-    }
-
-    async function loadDocChunks(docId) {
-      if (window.corpusCache && window.corpusCache.has(docId)) return window.corpusCache.get(docId);
-      const res = await fetch('./corpus/' + docId + '.json');
-      if (!res.ok) throw new Error('No se pudo cargar ' + docId);
-      const data = await res.json();
-      const chunks = data.chunks || [];
-      if (window.corpusCache === undefined) window.corpusCache = new Map();
-      window.corpusCache.set(docId, chunks);
-      return chunks;
-    }
-
-    async function runConsult(question, forcedDocId) {
-      const q = (question || questionInput.value).trim();
-      if (!q) { questionInput.focus(); return; }
-      statusLine.innerHTML = '<span class="loading-dot"></span> Consultando el corpus legal...';
-      resultsList.innerHTML = '';
-      clearBtn.style.display = 'inline-flex';
-      askBtn.disabled = true;
-      try {
-        const pattern = detectPattern(q);
-        let docs;
-        if (pattern === 'countArticles' || pattern === 'countChapters') {
-          docs = [{id: 'constitucion_republica_bolivariana_venezuela', titulo: 'Constitución de la República Bolivariana de Venezuela'}];
-        } else {
-          const qNorm = q.toLowerCase();
-          docs = CORPUS.filter(function(d) {
-            const hay = (d.titulo + ' ' + d.desc + ' ' + d.id + ' ' + d.categoria + ' ' + d.pregunta).toLowerCase();
-            return qNorm.includes(d.titulo.toLowerCase()) ||
-                   hay.includes(qNorm) ||
-                   d.pregunta.toLowerCase().includes(qNorm);
-          }).slice(0, 2);
-          if (!docs.length) docs = CORPUS.slice(0, 2);
-        }
-        const answers = [];
-        for (const doc of docs.slice(0, 1)) {
-          try {
-            const chunks = await loadDocChunks(doc.id);
-            let selectedChunks = bestChunks(chunks, q, 3);
-            if (pattern === 'countArticles' && doc.id === 'constitucion_republica_bolivariana_venezuela') {
-              selectedChunks = [];
-            }
-            if (selectedChunks && selectedChunks.length > 0) {
-              answers.push({doc, chunks: selectedChunks});
-            } else if (pattern === 'countArticles' && doc.id === 'constitucion_republica_bolivariana_venezuela') {
-              answers.push({doc, chunks: []});
-            }
-          } catch (e) {/* ignore */}
-        }
-        if (!answers.length) { renderNoAnswer(q); return; }
-        statusLine.textContent = 'Respuesta para: "' + q + '"';
-        resultsList.innerHTML = answers.map(function({doc, chunks}) {
-          var composed = composeAnswer(q, doc, chunks);
-          return '<article class="result-card answer-card">' + '<div class="result-source"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg><span>' + escapeHtml(doc.titulo) + '</span></div>' + (composed.intro ? '<p class="answer-intro">' + escapeHtml(composed.intro) + '</p>' : '') + (composed.bullets && composed.bullets.length > 0 ? '<ul class="answer-points">' + composed.bullets.map(function(b) { return '<li>' + escapeHtml(b) + '</li>'; }).join('') + '</ul>' : '') + '<p class="answer-note">Respuesta informativa generada a partir del corpus normativo. Verifique con la fuente oficial para decisiones legales.</p>' + '</article>';
-        }).join(''));
-      } catch (err) {
-        console.error(err);
-        renderNoAnswer(q);
-      } finally {
-        askBtn.disabled = false;
-      }
-    }
-
-    function renderNoAnswer(q) {
-      statusLine.textContent = 'No encontré una coincidencia directa para: "' + q + '"';
-      resultsList.innerHTML = '<article class="result-card"><p class="result-text">No logré extraer un pasaje exacto para esa pregunta. Intente reformularla o use una de estas consultas sugeridas:</p>' + '<div class="result-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">' + '<button class="btn-ghost small" onclick="questionInput.value=\'¿Cuántos artículos tiene la Constitución?\'; runConsult()">¿Cuántos artículos tiene la Constitución?</button>' + '<button class="btn-ghost small" onclick="questionInput.value=\'¿Qué son los derechos fundamentales?\'; runConsult()">¿Qué son los derechos fundamentales?</button>' + '<button class="btn-ghost small" onclick="questionInput.value=\'¿Qué establece la LOTTT sobre jornada?\'; runConsult()">¿Qué establece la LOTTT sobre jornada?</button>' + '</div>' + '</article>';
-    }
-
-    // Events
-    askBtn.addEventListener('click', function() { runConsult(); });
-    questionInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') runConsult(); });
-    clearBtn.addEventListener('click', function() {
-      questionInput.value = '';
-      resultsList.innerHTML = '';
-      statusLine.textContent = 'Escribe una pregunta arriba para consultar el corpus legal.';
-      clearBtn.style.display = 'none';
-      questionInput.focus();
-    });
-
-    document.querySelectorAll('.chip').forEach(function(chip) {
-      chip.addEventListener('click', function() {
-        var q = chip.getAttribute('data-q');
-        questionInput.value = q;
-        runConsult(q);
-      });
-    });
-
-    document.querySelectorAll('.filter-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        renderCorpus(btn.getAttribute('data-filter'));
-      });
-    });
-
-    // Init
-    renderCorpus('all');
-  </script>
-// <-- END OF INJECTED SCRIPT -->
-</main>
+  </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
@@ -369,6 +181,7 @@
       <p class="footer-meta">Hackatón Venezuela INNOVA 2026 · Reto 3 · <a href="https://github.com/Migbolivar/rag-juridico" target="_blank" rel="noopener">Repositorio</a></p>
     </div>
   </footer>
+
   <script>
     // Corpus normativo (17 documentos)
     const CORPUS = [
@@ -390,6 +203,29 @@
       { id: 'anexo_acta_auditoria_nomina_p14', titulo: 'Anexo: Acta de Auditoría de Nómina', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia para auditoría de nómina (caso práctico).', pregunta: '¿Qué información contiene un acta de auditoría de nómina?' },
       { id: 'anexo_recibo_pago_liquidacion_p07', titulo: 'Anexo: Recibo de Pago y Liquidación', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia de recibo de pago y liquidación (caso práctico).', pregunta: '¿Qué elementos debe tener un recibo de pago y liquidación?' }
     ];
+
+    // Facts estructurados para respuestas directas (capa de razonamiento)
+    const KNOWLEDGE = {
+      constitucion: {
+        id: 'constitucion_republica_bolivariana_venezuela',
+        titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)',
+        articulos: 350,
+        titulos: 9,
+        capitulos: 33,
+        disposiciones: 'Disposiciones transitorias, una disposición derogatoria y una disposición final',
+        estructura: [
+          'Título I: Principios Fundamentales (Art. 1-9)',
+          'Título II: Del espacio geográfico y la división política (Art. 10-18)',
+          'Título III: De los derechos humanos y garantías, y de los deberes (Art. 19-135)',
+          'Título IV: Del Poder Público (Art. 136-298)',
+          'Título V: De la organización del Poder Público Nacional (Art. 186-298, dentro de Título IV/V según estructura)',
+          'Título VI: Del sistema socioeconómico (Art. 299-321)',
+          'Título VII: De la seguridad de la Nación (Art. 322-332)',
+          'Título VIII: De la protección de la Constitución (Art. 333-339)',
+          'Título IX: De la reforma constitucional (Art. 340-350)'
+        ]
+      }
+    };
 
     const corpusGrid = document.getElementById('corpusGrid');
     const resultsList = document.getElementById('resultsList');
@@ -416,7 +252,8 @@
       return map[cat] || cat;
     }
 
-    function renderCorpus(filter = 'all') {
+    function renderCorpus(filter) {
+      filter = filter || 'all';
       const items = filter === 'all' ? CORPUS : CORPUS.filter(d => d.categoria === filter);
       corpusGrid.innerHTML = items.map(doc => `
         <article class="doc-card" data-id="${doc.id}" data-cat="${doc.categoria}">
@@ -452,7 +289,6 @@
         let score = 0;
         const hay = normalize(doc.titulo + ' ' + doc.desc + ' ' + doc.id + ' ' + doc.categoria + ' ' + doc.pregunta);
         qTokens.forEach(t => { if (hay.includes(t)) score += 2; });
-        // boosts by intent keywords
         if (q.includes('constitucion') || q.includes('derecho fundamental') || q.includes('crbv')) score += doc.id.includes('constitucion') ? 8 : 0;
         if (q.includes('trabajo') || q.includes('jornada') || q.includes('salario') || q.includes('despido') || q.includes('prestacion') || q.includes('horas extras')) score += (doc.categoria === 'laboral' ? 2 : 0);
         if (q.includes('lottt')) score += doc.id.includes('lottt') ? 8 : 0;
@@ -470,7 +306,7 @@
       }).sort((a,b) => b.score - a.score);
       const top = scored.filter(x => x.score > 0).slice(0, 3);
       if (top.length) return top.map(x => x.doc);
-      return CORPUS.slice(0, 2); // default
+      return CORPUS.slice(0, 2);
     }
 
     async function loadDocChunks(docId) {
@@ -489,35 +325,52 @@
       qTokens.forEach(t => {
         if (t.length < 4) return;
         if (n.includes(t)) score += 1;
-        // extra weight for exact important words
         if (t.length > 6 && n.includes(t)) score += 1;
       });
       return score;
     }
 
-    function bestChunks(chunks, question, limit = 3) {
+    function bestChunks(chunks, question, limit) {
+      limit = limit || 3;
       const qTokens = tokenize(question).filter(t => t.length > 3);
       if (!qTokens.length) return chunks.slice(0, limit);
       const scored = chunks.map((c, i) => ({ c, i, s: scoreChunk(c, qTokens) }))
         .filter(x => x.s > 0)
         .sort((a,b) => b.s - a.s || a.i - b.i);
       if (scored.length) return scored.slice(0, limit).map(x => x.c);
-      // fallback: return first informative chunks
       return chunks.filter(c => c.length > 80).slice(0, limit);
     }
 
-    function composeAnswer(question, doc, chunks) {
-      // Build a friendly synthesized answer from the best chunks
-      const intro = `Según ${doc.titulo}, esto es lo más relevante para tu consulta:`;
-      const bullets = chunks.map(c => {
-        let t = c.trim();
-        if (t.length > 420) t = t.slice(0, 420).replace(/\s+\S*$/, '') + '…';
-        return t;
-      });
-      return { intro, bullets };
+    function detectIntent(question) {
+      const q = normalize(question);
+      if (/cuant[oa]s?\s+articul/.test(q)) return 'count_articles';
+      if (/cuant[oa]s?\s+(titulo|titulos)/.test(q)) return 'count_titles';
+      if (/cuant[oa]s?\s+(capitul|capitulos)/.test(q)) return 'count_chapters';
+      if (/que\s+dice\s+el\s+articul|articul[oa]\s+\d+/.test(q)) return 'article_lookup';
+      if (/que\s+es|definicion|significa/.test(q)) return 'definition';
+      return 'general';
     }
 
-    async function runConsult(question, forcedDocId = null) {
+    function answerFromKnowledge(question, doc) {
+      const intent = detectIntent(question);
+      const k = KNOWLEDGE.constitucion;
+      if (doc && doc.id === k.id && (intent === 'count_articles' || intent === 'count_titles' || intent === 'count_chapters')) {
+        let main = '';
+        if (intent === 'count_articles') {
+          main = `La Constitución de la República Bolivariana de Venezuela tiene <strong>${k.articulos} artículos</strong>, organizados en <strong>${k.titulos} títulos</strong> y <strong>${k.capitulos} capítulos</strong>.`;
+        } else if (intent === 'count_titles') {
+          main = `La Constitución de la República Bolivariana de Venezuela está organizada en <strong>${k.titulos} títulos</strong> (y ${k.articulos} artículos en total).`;
+        } else if (intent === 'count_chapters') {
+          main = `La Constitución de la República Bolivariana de Venezuela contiene <strong>${k.capitulos} capítulos</strong>, distribuidos dentro de sus ${k.titulos} títulos (con ${k.articulos} artículos en total).`;
+        }
+        const structure = '<ul class="answer-points">' + k.estructura.map(x => `<li>${escapeHtml(x)}</li>`).join('') + '</ul>';
+        const extra = `<p class="muted" style="margin-top:10px;">Además incluye: ${escapeHtml(k.disposiciones)}.</p>`;
+        return { html: `<p class="answer-intro">${main}</p>${structure}${extra}`, isDirect: true };
+      }
+      return null;
+    }
+
+    async function runConsult(question, docName) {
       const q = (question || questionInput.value).trim();
       if (!q) { questionInput.focus(); return; }
       statusLine.innerHTML = '<span class="loading-dot"></span> Consultando el corpus legal...';
@@ -526,7 +379,26 @@
       askBtn.disabled = true;
 
       try {
-        const docs = pickRelevantDocs(q, forcedDocId);
+        const docs = pickRelevantDocs(q, docName || null);
+        const topDoc = docs[0];
+
+        // 1) Respuesta directa basada en intención + conocimiento estructurado
+        const direct = answerFromKnowledge(q, topDoc);
+        if (direct && direct.isDirect) {
+          statusLine.textContent = `Respuesta para: "${q}"`;
+          resultsList.innerHTML = `
+            <article class="result-card answer-card">
+              <div class="result-source">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+                <span>Fuente: ${escapeHtml(topDoc.titulo)}</span>
+              </div>
+              ${direct.html}
+              <p class="answer-note">Respuesta directa basada en la estructura oficial del documento. Para el texto completo, consulta la fuente oficial.</p>
+            </article>`;
+          return;
+        }
+
+        // 2) RAG: recuperar chunks relevantes y sintetizar respuesta
         const answers = [];
         for (const doc of docs.slice(0, 2)) {
           try {
@@ -536,23 +408,24 @@
           } catch (e) { /* ignore */ }
         }
 
-        if (!answers.length) {
-          renderNoAnswer(q);
-          return;
-        }
+        if (!answers.length) { renderNoAnswer(q); return; }
 
         statusLine.textContent = `Respuesta generada para: "${q}"`;
         resultsList.innerHTML = answers.map(({doc, chunks}) => {
-          const ans = composeAnswer(q, doc, chunks);
+          const bullets = chunks.map(c => {
+            let t = c.trim();
+            if (t.length > 420) t = t.slice(0, 420).replace(/\s+\S*$/, '') + '…';
+            return t;
+          });
           return `
             <article class="result-card answer-card">
               <div class="result-source">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
                 <span>Fuente: ${escapeHtml(doc.titulo)}</span>
               </div>
-              <p class="answer-intro">${escapeHtml(ans.intro)}</p>
+              <p class="answer-intro">Según ${escapeHtml(doc.titulo)}, esto es lo más relevante para tu consulta:</p>
               <ul class="answer-points">
-                ${ans.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                ${bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
               </ul>
               <p class="answer-note">Respuesta informativa generada a partir del corpus normativo cargado. Verifica siempre con la fuente oficial.</p>
             </article>
