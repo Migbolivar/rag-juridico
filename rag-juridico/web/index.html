@@ -79,10 +79,10 @@
           </div>
           <div class="suggestions" aria-label="Sugerencias">
             <span class="suggestions-label">Prueba con:</span>
-            <button class="chip" data-q="¿Cuáles son los derechos fundamentales garantizados por la Constitución?">Derechos fundamentales</button>
-            <button class="chip" data-q="¿Qué establece la LOTTT sobre la jornada de trabajo y horas extras?">Jornada laboral (LOTTT)</button>
-            <button class="chip" data-q="¿Qué beneficios cubre el Seguro Social IVSS?">Beneficios IVSS</button>
-            <button class="chip" data-q="¿Qué dice la LOPCYMAT sobre seguridad y salud en el trabajo?">Seguridad laboral</button>
+            <button type="button" class="chip" data-q="¿Cuáles son los derechos fundamentales garantizados por la Constitución?">Derechos fundamentales</button>
+            <button type="button" class="chip" data-q="¿Qué establece la LOTTT sobre la jornada de trabajo y horas extras?">Jornada laboral (LOTTT)</button>
+            <button type="button" class="chip" data-q="¿Qué beneficios cubre el Seguro Social IVSS?">Beneficios IVSS</button>
+            <button type="button" class="chip" data-q="¿Qué dice la LOPCYMAT sobre seguridad y salud en el trabajo?">Seguridad laboral</button>
           </div>
         </div>
 
@@ -136,12 +136,12 @@
         </div>
 
         <div class="filters">
-          <button class="filter-btn active" data-filter="all" aria-pressed="true">Todos</button>
-          <button class="filter-btn" data-filter="constitucional" aria-pressed="false">Constitucional</button>
-          <button class="filter-btn" data-filter="laboral" aria-pressed="false">Laboral</button>
-          <button class="filter-btn" data-filter="tributario" aria-pressed="false">Tributario</button>
-          <button class="filter-btn" data-filter="seguridad" aria-pressed="false">Seguridad social</button>
-          <button class="filter-btn" data-filter="administrativo" aria-pressed="false">Administrativo</button>
+          <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" class="filter-btn" data-filter="constitucional" aria-pressed="false">Constitucional</button>
+          <button type="button" class="filter-btn" data-filter="laboral" aria-pressed="false">Laboral</button>
+          <button type="button" class="filter-btn" data-filter="tributario" aria-pressed="false">Tributario</button>
+          <button type="button" class="filter-btn" data-filter="seguridad" aria-pressed="false">Seguridad social</button>
+          <button type="button" class="filter-btn" data-filter="administrativo" aria-pressed="false">Administrativo</button>
         </div>
 
         <div id="corpusGrid" class="corpus-grid">
@@ -197,6 +197,7 @@
   </footer>
 
   <script>
+    const scrollBehavior = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     // Corpus normativo (17 documentos)
     const CORPUS = [
       { id: 'constitucion_republica_bolivariana_venezuela', titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)', categoria: 'constitucional', tipo: 'Constitución', desc: 'Carta magna. Derechos fundamentales, organización del Estado y garantías constitucionales.', pregunta: '¿Cuáles son los derechos fundamentales garantizados por la Constitución?', aliases: ['constitucion','crbv','carta magna'] },
@@ -264,7 +265,7 @@
           </div>
           <h3 class="doc-title">${doc.titulo}</h3>
           <p class="doc-desc">${doc.desc}</p>
-          <button class="doc-ask" data-q="${escapeAttr(doc.pregunta)}" data-doc="${doc.id}" aria-expanded="false" aria-controls="index-${doc.id}">
+          <button type="button" class="doc-ask" data-q="${escapeAttr(doc.pregunta)}" data-doc="${doc.id}" aria-expanded="false" aria-controls="index-${doc.id}">
             Consultar sobre este documento
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </button>
@@ -546,12 +547,12 @@
           questionInput.dataset.doc = doc.id;
           questionInput.placeholder = `Escribe tu pregunta sobre ${doc.titulo}...`;
           questionInput.focus();
-          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
+          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: scrollBehavior() });
         });
         if (suggestBtnEl) suggestBtnEl.addEventListener('click', () => {
           questionInput.value = doc.pregunta;
           questionInput.dataset.doc = doc.id;
-          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
+          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: scrollBehavior() });
           runConsult(doc.pregunta, doc.id);
         });
       } catch (err) {
@@ -561,8 +562,12 @@
     }
 
     async function runConsult(question, docName) {
-      const q = (question || questionInput.value).trim();
-      if (!q) { questionInput.focus(); return; }
+      const q = (question || questionInput.value || '').trim();
+      if (!q) {
+        statusLine.textContent = 'Escribe una pregunta para consultar el corpus.';
+        questionInput.focus();
+        return;
+      }
       statusLine.innerHTML = '<span class="loading-dot"></span> Consultando el corpus legal...';
       resultsList.innerHTML = '';
       clearBtn.style.display = 'inline-flex';
