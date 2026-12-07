@@ -209,6 +209,24 @@
     const questionInput = document.getElementById('questionInput');
     const askBtn = document.getElementById('askBtn');
     const clearBtn = document.getElementById('clearBtn');
+    const corpusCache = new Map();
+
+    function normalize(s) {
+      return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function tokenize(s) {
+      return normalize(s).match(/[a-z0-9ñ]{3,}/g) || [];
+    }
+    function escapeHtml(s) {
+      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function escapeAttr(s) {
+      return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    }
+    function labelCat(cat) {
+      const map = { constitucional: 'Constitucional', laboral: 'Laboral', tributario: 'Tributario', seguridad: 'Seguridad social', administrativo: 'Administrativo' };
+      return map[cat] || cat;
+    }
 
     function renderCorpus(filter = 'all') {
       const items = filter === 'all' ? CORPUS : CORPUS.filter(d => d.categoria === filter);
@@ -234,123 +252,147 @@
           const doc = btn.getAttribute('data-doc');
           questionInput.value = q;
           runConsult(q, doc);
-          document.getElementById('consultar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
         });
       });
     }
 
-    function labelCat(cat) {
-      const map = { constitucional: 'Constitucional', laboral: 'Laboral', tributario: 'Tributario', seguridad: 'Seguridad social', administrativo: 'Administrativo' };
-      return map[cat] || cat;
+    function pickRelevantDocs(question, forcedDocId) {
+      const q = normalize(question);
+      const qTokens = tokenize(question).filter(t => t.length > 3);
+      const scored = CORPUS.map(doc => {
+        let score = 0;
+        const hay = normalize(doc.titulo + ' ' + doc.desc + ' ' + doc.id + ' ' + doc.categoria + ' ' + doc.pregunta);
+        qTokens.forEach(t => { if (hay.includes(t)) score += 2; });
+        // boosts by intent keywords
+        if (q.includes('constitucion') || q.includes('derecho fundamental') || q.includes('crbv')) score += doc.id.includes('constitucion') ? 8 : 0;
+        if (q.includes('trabajo') || q.includes('jornada') || q.includes('salario') || q.includes('despido') || q.includes('prestacion') || q.includes('horas extras')) score += (doc.categoria === 'laboral' ? 2 : 0);
+        if (q.includes('lottt')) score += doc.id.includes('lottt') ? 8 : 0;
+        if (q.includes('impuesto') || q.includes('tribut') || q.includes('iva') || q.includes('contribuyente')) score += doc.id.includes('tribut') ? 8 : 0;
+        if (q.includes('seguro social') || q.includes('ivss') || q.includes('pension') || q.includes('jubil')) score += (doc.id.includes('seguro_social') ? 8 : 0);
+        if (q.includes('lopcymat') || q.includes('seguridad laboral') || q.includes('accidente') || q.includes('higiene')) score += doc.id.includes('lopcymat') ? 8 : 0;
+        if (q.includes('inamovilidad')) score += doc.id.includes('inamovilidad') ? 10 : 0;
+        if (q.includes('educacion') || q.includes('titulo')) score += doc.id.includes('educacion') ? 8 : 0;
+        if (q.includes('tramite') || q.includes('infogobierno') || q.includes('administrativ')) score += (doc.categoria === 'administrativo' ? 4 : 0);
+        if (q.includes('cestaticket') || q.includes('alimentacion')) score += doc.id.includes('cestaticket') ? 8 : 0;
+        if (q.includes('liquidacion') || q.includes('recibo')) score += doc.id.includes('recibo') ? 8 : 0;
+        if (q.includes('nomina') || q.includes('auditoria')) score += doc.id.includes('nomina') ? 8 : 0;
+        if (forcedDocId && doc.id === forcedDocId) score += 20;
+        return { doc, score };
+      }).sort((a,b) => b.score - a.score);
+      const top = scored.filter(x => x.score > 0).slice(0, 3);
+      if (top.length) return top.map(x => x.doc);
+      return CORPUS.slice(0, 2); // default
     }
 
-    function escapeAttr(s) {
-      return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    async function loadDocChunks(docId) {
+      if (corpusCache.has(docId)) return corpusCache.get(docId);
+      const res = await fetch(`./corpus/${docId}.json`);
+      if (!res.ok) throw new Error('No se pudo cargar ' + docId);
+      const data = await res.json();
+      const chunks = data.chunks || [];
+      corpusCache.set(docId, chunks);
+      return chunks;
     }
 
-    function escapeHtml(s) {
-      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    function scoreChunk(chunk, qTokens) {
+      const n = normalize(chunk);
+      let score = 0;
+      qTokens.forEach(t => {
+        if (t.length < 4) return;
+        if (n.includes(t)) score += 1;
+        // extra weight for exact important words
+        if (t.length > 6 && n.includes(t)) score += 1;
+      });
+      return score;
     }
 
-    async function runConsult(question, docName = null) {
+    function bestChunks(chunks, question, limit = 3) {
+      const qTokens = tokenize(question).filter(t => t.length > 3);
+      if (!qTokens.length) return chunks.slice(0, limit);
+      const scored = chunks.map((c, i) => ({ c, i, s: scoreChunk(c, qTokens) }))
+        .filter(x => x.s > 0)
+        .sort((a,b) => b.s - a.s || a.i - b.i);
+      if (scored.length) return scored.slice(0, limit).map(x => x.c);
+      // fallback: return first informative chunks
+      return chunks.filter(c => c.length > 80).slice(0, limit);
+    }
+
+    function composeAnswer(question, doc, chunks) {
+      // Build a friendly synthesized answer from the best chunks
+      const intro = `Según ${doc.titulo}, esto es lo más relevante para tu consulta:`;
+      const bullets = chunks.map(c => {
+        let t = c.trim();
+        if (t.length > 420) t = t.slice(0, 420).replace(/\s+\S*$/, '') + '…';
+        return t;
+      });
+      return { intro, bullets };
+    }
+
+    async function runConsult(question, forcedDocId = null) {
       const q = (question || questionInput.value).trim();
-      if (!q) {
-        questionInput.focus();
-        return;
-      }
+      if (!q) { questionInput.focus(); return; }
       statusLine.innerHTML = '<span class="loading-dot"></span> Consultando el corpus legal...';
       resultsList.innerHTML = '';
       clearBtn.style.display = 'inline-flex';
       askBtn.disabled = true;
 
       try {
-        const res = await fetch('/api/legal/consult', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: q, doc_name: docName })
-        });
+        const docs = pickRelevantDocs(q, forcedDocId);
+        const answers = [];
+        for (const doc of docs.slice(0, 2)) {
+          try {
+            const chunks = await loadDocChunks(doc.id);
+            const top = bestChunks(chunks, q, 3);
+            if (top.length) answers.push({ doc, chunks: top });
+          } catch (e) { /* ignore */ }
+        }
 
-        if (!res.ok) throw new Error('Respuesta no válida del servidor');
-        const data = await res.json();
-        renderResults(q, data);
+        if (!answers.length) {
+          renderNoAnswer(q);
+          return;
+        }
+
+        statusLine.textContent = `Respuesta generada para: "${q}"`;
+        resultsList.innerHTML = answers.map(({doc, chunks}) => {
+          const ans = composeAnswer(q, doc, chunks);
+          return `
+            <article class="result-card answer-card">
+              <div class="result-source">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+                <span>Fuente: ${escapeHtml(doc.titulo)}</span>
+              </div>
+              <p class="answer-intro">${escapeHtml(ans.intro)}</p>
+              <ul class="answer-points">
+                ${ans.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+              </ul>
+              <p class="answer-note">Respuesta informativa generada a partir del corpus normativo cargado. Verifica siempre con la fuente oficial.</p>
+            </article>
+          `;
+        }).join('');
+
       } catch (err) {
-        // Fallback local: show helpful local response based on corpus
-        renderLocalFallback(q, docName);
+        console.error(err);
+        renderNoAnswer(q);
       } finally {
         askBtn.disabled = false;
       }
     }
 
-    function renderResults(question, data) {
-      statusLine.textContent = `Resultados para: "${question}"`;
-      let items = [];
-
-      if (data.resultados && data.resultados.length > 0) {
-        items = data.resultados.map(r => ({
-          titulo: r.titulo || r.documento,
-          contexto: r.contexto || '',
-          documento: r.documento
-        }));
-      } else if (data.resultado) {
-        const r = data.resultado;
-        if (r.highlightes && r.highlightes.length > 0) {
-          items = r.highlightes.map(h => ({
-            titulo: r.documento || 'Documento',
-            contexto: h.context,
-            documento: r.documento
-          }));
-        } else {
-          items = [{
-            titulo: r.documento || 'Documento consultado',
-            contexto: r.texto_disponible ? 'Documento encontrado en el corpus. Para una respuesta más precisa, ejecuta el backend local (python src/app.py) y formula una pregunta más específica.' : 'No se encontró texto indexado para esta consulta.',
-            documento: r.documento
-          }];
-        }
-      }
-
-      if (items.length === 0) {
-        renderLocalFallback(question, null);
-        return;
-      }
-
-      resultsList.innerHTML = items.map(item => `
+    function renderNoAnswer(q) {
+      statusLine.textContent = `No encontré una coincidencia directa para: "${q}"`;
+      const suggestions = pickRelevantDocs(q, null).slice(0,3);
+      resultsList.innerHTML = `
         <article class="result-card">
-          <div class="result-source">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
-            <span>${escapeHtml(item.titulo || item.documento || 'Fuente normativa')}</span>
+          <p class="result-text">No pude extraer un pasaje exacto para esa pregunta. Prueba reformularla o usa una de estas consultas sugeridas:</p>
+          <div class="result-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            ${suggestions.map(d => `<button class="btn-ghost small" data-suggest="${escapeAttr(d.pregunta)}">${escapeHtml(d.titulo.split('(')[0].trim())}</button>`).join('')}
           </div>
-          <p class="result-text">${escapeHtml(item.contexto)}</p>
-        </article>
-      `).join('');
-    }
-
-    function renderLocalFallback(question, docName) {
-      statusLine.innerHTML = 'Mostrando referencia local del corpus (para respuestas extractivas completas, ejecuta el backend con <code>python src/app.py</code>).';
-      // Find best matching docs by keyword
-      const q = question.toLowerCase();
-      const scored = CORPUS.map(doc => {
-        const hay = (doc.titulo + ' ' + doc.desc + ' ' + doc.pregunta + ' ' + doc.categoria).toLowerCase();
-        let score = 0;
-        q.split(/\s+/).forEach(w => { if (w.length > 3 && hay.includes(w)) score++; });
-        if (docName && doc.id === docName) score += 5;
-        return { doc, score };
-      }).sort((a,b) => b.score - a.score).filter(x => x.score > 0).slice(0, 3);
-
-      const picks = scored.length ? scored.map(s => s.doc) : (docName ? CORPUS.filter(d => d.id === docName) : CORPUS.slice(0,2));
-
-      resultsList.innerHTML = picks.map(doc => `
-        <article class="result-card">
-          <div class="result-source">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
-            <span>${escapeHtml(doc.titulo)}</span>
-          </div>
-          <p class="result-text"><strong>Referencia sugerida:</strong> ${escapeHtml(doc.desc)}</p>
-          <p class="result-text muted">Pregunta guía: ${escapeHtml(doc.pregunta)}</p>
-          <div class="result-actions">
-            <button class="btn-ghost small" onclick="questionInput.value='${escapeAttr(doc.pregunta)}'; runConsult('${escapeAttr(doc.pregunta)}','${doc.id}')">Usar esta pregunta</button>
-          </div>
-        </article>
-      `).join('') || '<p class="muted">No se encontraron documentos relacionados. Prueba con otra pregunta.</p>';
+        </article>`;
+      resultsList.querySelectorAll('[data-suggest]').forEach(b => b.addEventListener('click', () => {
+        questionInput.value = b.getAttribute('data-suggest');
+        runConsult(questionInput.value);
+      }));
     }
 
     // Events
@@ -361,6 +403,7 @@
       resultsList.innerHTML = '';
       statusLine.textContent = 'Escribe una pregunta arriba para consultar el corpus legal.';
       clearBtn.style.display = 'none';
+      questionInput.focus();
     });
 
     document.querySelectorAll('.chip').forEach(chip => {

@@ -1,0 +1,184 @@
+[
+  {
+    "id": "anexo_acta_auditoria_nomina_p14",
+    "n_chunks": 2,
+    "size": 483,
+    "keywords": [
+      "anexo",
+      "acta",
+      "auditoria",
+      "nomina"
+    ]
+  },
+  {
+    "id": "anexo_recibo_pago_liquidacion_p07",
+    "n_chunks": 2,
+    "size": 530,
+    "keywords": [
+      "anexo",
+      "recibo",
+      "pago",
+      "liquidacion"
+    ]
+  },
+  {
+    "id": "codigo_organico_tributario",
+    "n_chunks": 250,
+    "size": 198999,
+    "keywords": [
+      "codigo",
+      "organico",
+      "tributario"
+    ]
+  },
+  {
+    "id": "constitucion_republica_bolivariana_venezuela",
+    "n_chunks": 250,
+    "size": 200983,
+    "keywords": [
+      "constitucion",
+      "republica",
+      "bolivariana",
+      "venezuela"
+    ]
+  },
+  {
+    "id": "decreto_4198_cestaticket_historico_derogado",
+    "n_chunks": 3,
+    "size": 2246,
+    "keywords": [
+      "decreto",
+      "cestaticket",
+      "historico",
+      "derogado"
+    ]
+  },
+  {
+    "id": "decreto_inamovilidad_laboral",
+    "n_chunks": 3,
+    "size": 911,
+    "keywords": [
+      "decreto",
+      "inamovilidad",
+      "laboral"
+    ]
+  },
+  {
+    "id": "gaceta_oficial_decreto_cestaticket",
+    "n_chunks": 2,
+    "size": 441,
+    "keywords": [
+      "gaceta",
+      "oficial",
+      "decreto",
+      "cestaticket"
+    ]
+  },
+  {
+    "id": "ley_infogobierno_simplificacion_tramites",
+    "n_chunks": 15,
+    "size": 11294,
+    "keywords": [
+      "infogobierno",
+      "simplificacion",
+      "tramites"
+    ]
+  },
+  {
+    "id": "ley_organica_educacion_titulos",
+    "n_chunks": 10,
+    "size": 8093,
+    "keywords": [
+      "organica",
+      "educacion",
+      "titulos"
+    ]
+  },
+  {
+    "id": "ley_organica_procesal_del_trabajo",
+    "n_chunks": 3,
+    "size": 659,
+    "keywords": [
+      "organica",
+      "procesal",
+      "trabajo"
+    ]
+  },
+  {
+    "id": "ley_seguro_social_ivss",
+    "n_chunks": 3,
+    "size": 805,
+    "keywords": [
+      "seguro",
+      "social",
+      "ivss"
+    ]
+  },
+  {
+    "id": "ley_simplificacion_tramites_administrativos",
+    "n_chunks": 23,
+    "size": 17435,
+    "keywords": [
+      "simplificacion",
+      "tramites",
+      "administrativos"
+    ]
+  },
+  {
+    "id": "lopcymat_prevencion_condiciones_medio_ambiente",
+    "n_chunks": 241,
+    "size": 184716,
+    "keywords": [
+      "lopcymat",
+      "prevencion",
+      "condiciones",
+      "medio",
+      "ambiente"
+    ]
+  },
+  {
+    "id": "lottt_ley_organica_del_trabajo",
+    "n_chunks": 250,
+    "size": 193965,
+    "keywords": [
+      "lottt",
+      "organica",
+      "trabajo"
+    ]
+  },
+  {
+    "id": "providencia_inpsasel_comites_salud_laboral",
+    "n_chunks": 3,
+    "size": 730,
+    "keywords": [
+      "providencia",
+      "inpsasel",
+      "comites",
+      "salud",
+      "laboral"
+    ]
+  },
+  {
+    "id": "reglamento_general_ley_seguro_social",
+    "n_chunks": 3,
+    "size": 668,
+    "keywords": [
+      "reglamento",
+      "general",
+      "seguro",
+      "social"
+    ]
+  },
+  {
+    "id": "reglamento_parcial_lottt_tiempo_trabajo",
+    "n_chunks": 0,
+    "size": 63,
+    "keywords": [
+      "reglamento",
+      "parcial",
+      "lottt",
+      "tiempo",
+      "trabajo"
+    ]
+  }
+]
