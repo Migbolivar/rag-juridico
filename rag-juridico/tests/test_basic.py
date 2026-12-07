@@ -1,6 +1,7 @@
 """Basic tests for Centinela Documental modules."""
 import sys
 import os
+import io
 import json
 from pathlib import Path
 
@@ -121,8 +122,66 @@ def test_venezuela_patterns():
     print("✓ Venezuelan PII patterns validated")
 
 
+def test_flask_app_does_not_start_in_insecure_mode():
+    """Regression: backend must not expose debug mode or bind all interfaces by default."""
+    app_source = (Path(__file__).parent.parent / "src" / "app.py").read_text(encoding="utf-8")
+    assert "debug=True" not in app_source
+    assert 'host="0.0.0.0"' not in app_source
+    assert "FLASK_DEBUG" in app_source
+    assert 'os.environ.get("HOST", "127.0.0.1")' in app_source
+
+
+def test_analyze_rejects_mismatched_file_signature():
+    """Regression: upload endpoint must validate real file type, not only extension."""
+    from src.app import app
+    client = app.test_client()
+    resp = client.post(
+        "/api/analyze",
+        data={"file": (io.BytesIO(b"not a real pdf"), "fake.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 400
+    assert "does not match" in (resp.get_json() or {}).get("error", "").lower()
+
+
+def test_analyze_rejects_oversized_upload():
+    """Regression: upload endpoint must enforce size limit."""
+    from src.app import app
+    client = app.test_client()
+    old = app.config["MAX_CONTENT_LENGTH"]
+    try:
+        app.config["MAX_CONTENT_LENGTH"] = 10
+        resp = client.post(
+            "/api/analyze",
+            data={"file": (io.BytesIO(b"%PDF-" + b"a" * 20), "ok.pdf")},
+            content_type="multipart/form-data",
+        )
+        assert resp.status_code == 413
+    finally:
+        app.config["MAX_CONTENT_LENGTH"] = old
+
+
 if __name__ == "__main__":
     test_imports()
     test_salida_json_structure()
     test_venezuela_patterns()
     print("\n✅ All tests passed!")
+
+
+def test_legacy_template_escapes_dynamic_content():
+    """Regression: legacy template must not inject untrusted values as raw HTML."""
+    tpl = (Path(__file__).parent.parent / "src" / "templates" / "index.html").read_text(encoding="utf-8")
+    assert "function escapeHtml" in tpl
+    assert "${caso.texto_anonimizado || 'Sin texto anonimizado'}" not in tpl
+    assert "${caso.anomalias.join(', ')}" not in tpl
+    assert "${estadisticas.nivel_riesgo}" not in tpl
+
+
+def test_requirements_are_minimal_and_real():
+    """Regression: dependency manifest should only declare packages actually used."""
+    req = (Path(__file__).parent.parent / "requirements.txt").read_text(encoding="utf-8").lower()
+    assert "flask" in req
+    assert "pdfplumber" in req
+    # unused / high-surface packages removed
+    for bad in ["torch", "torchvision", "ultralytics", "fastapi", "uvicorn", "boto3", "spacy", "pypdf2", "python-dotenv"]:
+        assert bad not in req

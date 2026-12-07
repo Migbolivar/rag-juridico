@@ -133,11 +133,27 @@
       }
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeRiskClass(nivel) {
+      return nivel === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo';
+    }
+
     // Mostrar resultados
     function mostrarResultados(result) {
-      const { reto, casos, estadisticas } = result;
+      const { casos, estadisticas } = result;
       
       let html = '';
+      const nivelRiesgo = escapeHtml(estadisticas?.nivel_riesgo ?? 'SIN DATOS');
+      const riesgoGeneralClass = safeRiskClass(estadisticas?.nivel_riesgo);
+      const puntajeEb = Number(estadisticas?.puntaje_eb ?? 0);
       
       // Resumen general
       html += `
@@ -145,11 +161,11 @@
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span>
               <h3>Dictamen</h3>
-              <span class="risk-badge ${estadisticas.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo'}">
-                ${estadisticas.nivel_riesgo}
+              <span class="risk-badge ${riesgoGeneralClass}">
+                ${nivelRiesgo}
               </span>
             </span>
-            <span style="font-size: 2rem; font-weight: bold;">${estadisticas.puntaje_eb.toFixed(2)}/10.0</span>
+            <span style="font-size: 2rem; font-weight: bold;">${puntajeEb.toFixed(2)}/10.0</span>
           </div>
         </div>
       `;
@@ -159,25 +175,29 @@
         <h3>Análisis de Casos (${casos.length} casos)</h3>
       `;
       
-      casos.forEach((caso, index) => {
-        const riesgoClass = caso.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo';
+      (casos || []).forEach((caso) => {
+        const riesgoClass = safeRiskClass(caso?.nivel_riesgo);
+        const nivelCaso = escapeHtml(caso?.nivel_riesgo ?? 'SIN DATOS');
+        const casoId = escapeHtml(caso?.caso ?? '-');
+        const textoAnon = escapeHtml(caso?.texto_anonimizado || 'Sin texto anonimizado');
+        const anomalias = Array.isArray(caso?.anomalias) ? caso.anomalias : [];
         html += `
           <div class="result-card ${riesgoClass}">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <span>
-                <strong>Caso ${caso.caso}</strong><br>
-                <small style="color: var(--gris-medium);">(${caso.nivel_riesgo})</small>
+                <strong>Caso ${casoId}</strong><br>
+                <small style="color: var(--gris-medium);">(${nivelCaso})</small>
               </span>
               <span class="risk-badge ${riesgoClass}">
-                ${caso.nivel_riesgo}
+                ${nivelCaso}
               </span>
             </div>
             <p style="color: var(--negro-texto); font-size: 0.9rem; margin: 0.5rem 0;">
-              ${caso.texto_anonimizado || 'Sin texto anonimizado'}
+              ${textoAnon}
             </p>
-            ${caso.anomalias && caso.anomalias.length > 0 ? `
+            ${anomalias.length > 0 ? `
               <p style="color: var(--gris-medium); font-size: 0.8rem; margin: 0.3rem 0;">
-                Anomalías detectadas: ${caso.anomalias.join(', ')}
+                Anomalías detectadas: ${anomalias.map(escapeHtml).join(', ')}
               </p>
             ` : ''}
           </div>
@@ -185,7 +205,7 @@
       });
       
       // Indicador de privacidad
-      const privacidadPct = estadisticas.privacidad_porcentaje;
+      const privacidadPct = Number(estadisticas?.privacidad_porcentaje ?? 0);
       const privacidadClass = privacidadPct >= 75 ? 'privacy-high' : privacidadPct >= 50 ? 'privacy-medium' : 'privacy-low';
       const privacidadTexto = privacidadPct >= 75 ? 'Excelente' : privacidadPct >= 50 ? 'Satisfactorio' : 'Necesita mejorar';
       
@@ -193,8 +213,8 @@
         <div class="result-card">
           <h3>Protección de Privacidad</h3>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
-            <span>Porcentaje de contenido no sensible conservado: <strong>${privacidadPct}%</strong></span>
-            <span class="privacy-indicator ${privacidadClass}">${privacidadTexto}</span>
+            <span>Porcentaje de contenido no sensible conservado: <strong>${escapeHtml(String(privacidadPct))}%</strong></span>
+            <span class="privacy-indicator ${privacidadClass}">${escapeHtml(privacidadTexto)}</span>
           </div>
           <div style="margin-top: 0.5rem;">
             <small>Meta: ≥75% contenido no sensible conservado</small>

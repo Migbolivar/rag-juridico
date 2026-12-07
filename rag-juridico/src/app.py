@@ -67,6 +67,24 @@ def health():
     })
 
 
+ALLOWED_UPLOADS = {
+    ".pdf": {"mime": "application/pdf", "signatures": [b"%PDF-"]},
+    ".png": {"mime": "image/png", "signatures": [b"\x89PNG\r\n\x1a\n"]},
+    ".jpg": {"mime": "image/jpeg", "signatures": [b"\xff\xd8\xff"]},
+    ".jpeg": {"mime": "image/jpeg", "signatures": [b"\xff\xd8\xff"]},
+}
+
+
+def _detect_upload_type(filename: str, content: bytes):
+    ext = Path(filename or "").suffix.lower()
+    spec = ALLOWED_UPLOADS.get(ext)
+    if not spec:
+        return None
+    if not any(content.startswith(sig) for sig in spec["signatures"]):
+        return None
+    return ext
+
+
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
     """Endpoint principal de análisis de documentos."""
@@ -74,17 +92,29 @@ def analyze():
         return jsonify({"error": "No file part"}), 400
 
     file = request.files["file"]
-    if file.filename == "":
+    filename = (file.filename or "").strip()
+    if not filename:
         return jsonify({"error": "No selected file"}), 400
 
-    if not file.filename.endswith((".pdf", ".png", ".jpg", ".jpeg")):
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_UPLOADS:
         return jsonify({"error": "File type not supported. Use PDF, PNG o JPG."}), 400
 
-    import tempfile
-    import os
+    max_bytes = int(app.config.get("MAX_CONTENT_LENGTH", 100 * 1024 * 1024))
+    content = file.read(max_bytes + 1)
+    if not content:
+        return jsonify({"error": "Empty file"}), 400
+    if len(content) > max_bytes:
+        return jsonify({"error": "File too large"}), 413
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=Path(file.filename).suffix) as tmp:
-        tmp.write(file.read())
+    detected_ext = _detect_upload_type(filename, content)
+    if not detected_ext:
+        return jsonify({"error": "File content does not match the allowed type"}), 400
+
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=detected_ext) as tmp:
+        tmp.write(content)
         tmp_path = tmp.name
 
     try:
@@ -95,7 +125,11 @@ def analyze():
         pii_result = _pii_detector.detect_pii_from_file(tmp_path)
 
         # Detección de anomalías visuales
-        vision_result = _anomaly_detector.analyze_image(tmp_path) if file.filename.endswith(((".png", ".jpg", ".jpeg"))) else {"fraude_visual": {"anomalias": [], "score": 0}, "mensaje": "Análisis de visión solo para imágenes"}
+        vision_result = (
+            _anomaly_detector.analyze_image(tmp_path)
+            if detected_ext in {".png", ".jpg", ".jpeg"}
+            else {"fraude_visual": {"anomalias": [], "score": 0}, "mensaje": "Análisis de visión solo para imágenes"}
+        )
 
         # Consulta legal básica - verificar si es un documento conocido
         legal_info = {
@@ -105,7 +139,7 @@ def analyze():
         }
 
         # Intentar identificar el tipo de documento y hacer consulta legal
-        filename_lower = file.filename.lower()
+        filename_lower = filename.lower()
         for doc_key, doc_info in LEGAL_FICHAS.items():
             if doc_key in filename_lower or any(kw in filename_lower for kw in doc_info["palabras_clave"]):
                 legal_info["documento_consultado"] = doc_key
@@ -151,7 +185,7 @@ def analyze():
         "legal": legal_info,
         "metadata": {
             "tamanio_archivo": pii_result.get("file_size", 0),
-            "tipo_archivo": file.filename.rsplit(".", 1)[-1].upper() if "." in file.filename else "UNKNOWN"
+            "tipo_archivo": detected_ext.lstrip(".").upper()
         }
     }
 
@@ -293,4 +327,7 @@ LEGAL_FICHAS = {
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "5000"))
+    debug = os.environ.get("FLASK_DEBUG", "").lower() in {"1", "true", "yes"}
+    app.run(host=host, port=port, debug=debug)
