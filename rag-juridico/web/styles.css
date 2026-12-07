@@ -55,17 +55,92 @@ code { background: #f0ebe3; padding: 2px 6px; border-radius: 4px; font-size: 0.9
   display: flex; align-items: center; justify-content: space-between;
   gap: 24px; padding: 16px 0; min-height: 72px;
 }
-.brand { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
 .brand:hover { text-decoration: none; }
 .brand-icon {
-  width: 46px; height: 46px; display: grid; place-items: center;
-  background: var(--crema-warm); border: 1px solid var(--line);
-  border-radius: 12px; color: var(--beige-dark);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: #6F6658;
+  flex: 0 0 auto;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(92, 74, 50, 0.10), 0 1px 2px rgba(44,42,39,0.06);
+  transition: transform 220ms ease, box-shadow 220ms ease;
 }
-.brand-icon.small { width: 32px; height: 32px; border-radius: 8px; }
-.brand-icon.small svg { width: 18px; height: 18px; }
-.brand-name { display: block; font-family: 'Merriweather', Georgia, serif; font-size: 1.35rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
-.brand-tag { display: block; font-size: 0.78rem; color: var(--ink-muted); margin-top: 4px; letter-spacing: 0.08em; text-transform: uppercase; }
+.brand-icon.small { width: 32px; height: 32px; border-radius: 10px; box-shadow: 0 2px 8px rgba(92, 74, 50, 0.10); }
+.brand-icon-svg { display: block; width: 46px; height: 46px; position: relative; z-index: 1; }
+.brand-icon.small .brand-icon-svg { width: 32px; height: 32px; }
+
+/* Shine sweep (every 90s) */
+.brand-icon-shine {
+  position: absolute;
+  top: -20%;
+  left: -140%;
+  width: 60%;
+  height: 140%;
+  background: linear-gradient(115deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,0.0) 35%,
+    rgba(255,255,255,0.55) 50%,
+    rgba(255,255,255,0.0) 65%,
+    rgba(255,255,255,0) 100%);
+  transform: skewX(-20deg);
+  z-index: 2;
+  pointer-events: none;
+  animation: emblemShine 90s ease-in-out infinite;
+}
+@keyframes emblemShine {
+  0% { left: -140%; opacity: 0; }
+  1% { opacity: 1; }
+  5% { left: 160%; opacity: 1; }   /* quick shine pass */
+  5.5% { opacity: 0; left: 160%; }
+  100% { left: 160%; opacity: 0; }  /* pause until next cycle */
+}
+
+/* Hover micro animation */
+.brand:hover .brand-icon,
+.brand:focus-visible .brand-icon {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 22px rgba(92, 74, 50, 0.16), 0 2px 4px rgba(44,42,39,0.08);
+}
+.brand:hover .balance-group,
+.brand:focus-visible .balance-group {
+  transform-origin: 12px 8.1px;
+  animation: balanceTilt 1.8s ease-in-out infinite;
+}
+.brand:hover .balance-beam,
+.brand:focus-visible .balance-beam {
+  transform-origin: 12px 8.1px;
+  animation: beamTilt 1.8s ease-in-out infinite;
+}
+@keyframes balanceTilt {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.2deg); }
+  75% { transform: rotate(2.2deg); }
+}
+@keyframes beamTilt {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.2deg); }
+  75% { transform: rotate(2.2deg); }
+}
+
+/* subtle ambient highlight */
+.brand-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.45), rgba(255,255,255,0) 60%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.brand-name { font-family: 'Merriweather', Georgia, serif; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); line-height: 1.1; }
+.brand-accent { color: #7A6A55; }
 .header-nav { display: flex; align-items: center; gap: 8px; }
 .nav-link { padding: 10px 14px; border-radius: 8px; color: var(--ink-muted); font-size: 0.92rem; font-weight: 500; transition: all var(--transition); }
 .nav-link:hover { color: var(--ink); background: var(--crema-warm); text-decoration: none; }
@@ -221,3 +296,12 @@ code { background: #f0ebe3; padding: 2px 6px; border-radius: 4px; font-size: 0.9
 .doc-index-title { font-size: 0.8rem; font-weight: 700; color: #5E4A32; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; }
 .doc-ask svg { transition: transform 160ms ease; }
 .doc-ask[aria-expanded="true"] svg { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-icon-shine { animation: none; display: none; }
+  .brand:hover .balance-group,
+  .brand:focus-visible .balance-group,
+  .brand:hover .balance-beam,
+  .brand:focus-visible .balance-beam { animation: none; }
+  .brand-icon { transition: none; }
+}
