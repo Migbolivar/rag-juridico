@@ -24,3 +24,12 @@ def test_web_rag_has_honest_out_of_corpus_behavior():
     assert "Fuentes externas sugeridas" in html
     # must have relevance threshold / evidence gate
     assert "bestScore < 6" in html or "score >= 6" in html
+
+def test_web_article_lookup_is_specific():
+    html = (ROOT / "web/index.html").read_text(encoding="utf-8")
+    assert "extractArticleNumber" in html
+    assert "extractArticleText" in html
+    assert "article_lookup" in html
+    # must return the requested article, not random chunks
+    assert "Artículo solicitado" in html
+    assert "No pude localizar el" in html

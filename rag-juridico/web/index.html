@@ -371,13 +371,71 @@
       return scored.slice(0, limit);
     }
 
+    function extractArticleNumber(question) {
+      const q = normalize(question);
+      // matches: articulo 5, articulo nro 5, articulo numero 5, art. 5, art 5
+      const m = q.match(/\b(?:articul[oa]|art\.?)\s+(?:nro\.?|n[º°]\.?|num(?:ero)?\.?\s*)?\s*(\d{1,4})\b/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
     function detectIntent(question) {
       const q = normalize(question);
       if (/cuant[oa]s?\s+articul/.test(q)) return 'count_articles';
       if (/cuant[oa]s?\s+(titulo|titulos)/.test(q)) return 'count_titles';
       if (/cuant[oa]s?\s+(capitul|capitulos)/.test(q)) return 'count_chapters';
-      if (/que\s+dice\s+el\s+articul|articul[oa]\s+\d+/.test(q)) return 'article_lookup';
+      if (extractArticleNumber(question) !== null) return 'article_lookup';
       return 'general';
+    }
+
+    function extractArticleText(chunks, articleNum) {
+      const full = (chunks || []).join('\n').replace(/\r/g, '');
+      if (!full.trim()) return null;
+      const n = String(articleNum);
+
+      // Find start of requested article. Some PDFs place articles mid-line, others at line start.
+      // Accept: line start, or after whitespace/punctuation.
+      const startRe = new RegExp('(?:^|\\n|[\\s\\.]\\s*)(Art[íi]culo\\s+' + n + '(?!\\d)(?:\\s*[º°\\.]*)?(?=\\s|:|$))', 'im');
+      // Try to prefer a heading-like occurrence (followed by '.' or ':' or newline/space + capitalized text)
+      const allStarts = [];
+      const startReAll = new RegExp('(?:^|\\n|[\\s\\.]\\s*)(Art[íi]culo\\s+' + n + '(?!\\d)(?:\\s*[º°\\.]*)?(?=\\s|:|$))', 'gim');
+      let sm;
+      while ((sm = startReAll.exec(full)) !== null) {
+        const idx = sm.index + sm[0].length - sm[1].length;
+        const after = full.slice(idx, idx + 80);
+        const looksHeading = /^Art[íi]culo\s+\d+\s*[º°\.:\-–—)]*\s+[A-ZÁÉÍÓÚÑ0-9"]/u.test(after) || /^Art[íi]culo\s+\d+\s*[º°\.:\-–—)]*\s*\n/u.test(after);
+        allStarts.push({ idx, looksHeading });
+      }
+      const chosenStart = allStarts.find(x => x.looksHeading) || allStarts[0] || null;
+      if (!chosenStart) return null;
+      const startIdx = chosenStart.idx;
+      const rest = full.slice(startIdx);
+
+      // End at next article header (different number) or major section headings.
+      const endRe = /(^|\n|[.\s])(Art[íi]culo\s+(\d+)(?!\d)(?:\s*[º°\.\-:]*)?(?=\s|:|$)|T[ÍI]TULO\s+(?:[IVXLCDM]+|\d+|PRELIMINAR)\b|CAP[ÍI]TULO\s+(?:[IVXLCDM]+|\d+)\b|DISPOSICIONES\s+(?:TRANSITORIAS|FINALES|DEROGATORIAS|GENERALES)\b|DISPOSICI[ÓO]N\s+(?:TRANSITORIA|FINAL|DEROGATORIA|GENERAL)\b|EXPOSICI[ÓO]N\s+DE\s+MOTIVOS\b)/gim;
+      let endIdx = rest.length;
+      let m;
+      while ((m = endRe.exec(rest)) !== null) {
+        const matchText = m[2] || m[0];
+        const matchPos = m.index + (m[1] ? m[1].length : 0);
+        if (matchPos <= 0) continue;
+        // if it's an article header, only end when it's a DIFFERENT article number
+        if (m[3]) {
+          const foundNum = parseInt(m[3], 10);
+          if (foundNum === articleNum) continue;
+        }
+        endIdx = matchPos;
+        break;
+      }
+
+      let text = rest.slice(0, endIdx).trim();
+      // Clean up excessive whitespace
+      text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      // Guard: if we captured way too much (malformed), cap it
+      if (text.length > 8000) text = text.slice(0, 8000).trim() + '\n\n[Texto recortado por longitud; verifica la fuente oficial para el texto completo.]';
+      // Sanity: must start with Artículo N
+      const check = new RegExp('^Art[íi]culo\\s+' + n + '(?!\\d)\\b', 'i');
+      if (!check.test(text)) return null;
+      return text;
     }
 
     function getExternalSuggestions(question) {
@@ -604,7 +662,52 @@
           }
         }
 
-        // 2) RAG: retrieve relevant chunks and answer with evidence
+        // 2) Article lookup: return the exact article when asked (e.g. "artículo 5 de la constitución")
+        if (intent === 'article_lookup') {
+          const articleNum = extractArticleNumber(q);
+          if (articleNum !== null) {
+            let found = null;
+            for (const doc of top.slice(0, 3)) {
+              try {
+                const chunks = await loadDocChunks(doc.id);
+                const text = extractArticleText(chunks, articleNum);
+                if (text) { found = { doc, text }; break; }
+              } catch (e) { /* ignore */ }
+            }
+            if (found) {
+              statusLine.textContent = `Respuesta para: "${q}"`;
+              const safeText = escapeHtml(found.text).replace(/\n/g, '<br>');
+              resultsList.innerHTML = `
+                <article class="result-card answer-card">
+                  <div class="result-source">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <span>Fuente: ${escapeHtml(found.doc.titulo)}</span>
+                  </div>
+                  <p class="answer-intro">Artículo solicitado (Art. ${articleNum}) de <strong>${escapeHtml(found.doc.titulo)}</strong>:</p>
+                  <div class="result-text" style="white-space:normal; line-height:1.85; background:#FBF8F3; border:1px solid #EFE8DD; border-radius:10px; padding:14px 16px;">${safeText}</div>
+                  <p class="answer-note">Texto extraído del corpus cargado en el RAG. Verifica siempre con la fuente oficial para uso legal.</p>
+                </article>`;
+              return;
+            }
+
+            // Honest fallback: article number not found in extracted text
+            statusLine.textContent = `Artículo ${articleNum} no localizado en el texto extraído: "${q}"`;
+            resultsList.innerHTML = `
+              <article class="result-card answer-card">
+                <div class="result-source">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 4.5l-7.4 12.8A2 2 0 004.6 20h14.8a2 2 0 001.7-2.7l-7.4-12.8a2 2 0 00-3.4 0Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  <span>Fuente consultada: ${escapeHtml(topDoc.titulo)}</span>
+                </div>
+                <p class="answer-intro">No pude localizar el <strong>Artículo ${articleNum}</strong> en el texto extraído de <strong>${escapeHtml(topDoc.titulo)}</strong>.</p>
+                <p class="result-text">No voy a inventar su contenido. Puede deberse a que el PDF no tiene texto extraíble, a una variación de formato, o a que el artículo no existe en ese documento.</p>
+                <p class="result-text" style="margin-top:10px;">Sugerencia: verifica el artículo en la fuente oficial.</p>
+                <p class="answer-note">Respuesta limitada al corpus cargado en el RAG.</p>
+              </article>`;
+            return;
+          }
+        }
+
+        // 3) RAG: retrieve relevant chunks and answer with evidence
         const answers = [];
         for (const doc of top.slice(0, 2)) {
           try {
