@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pyc
+__init__.py
+
+# Virtual Environments
+.env
+.venv
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+
+# Output files
+salida.json
+*.output
+
+# Environment variables
+*.env*
+
+# Backup
+*.bak
