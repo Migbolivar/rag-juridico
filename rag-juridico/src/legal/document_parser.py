@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Módulo para extraer y procesar texto de documentos legales venezolanos."""
 
+import logging
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
 import pdfplumber
+
+logger = logging.getLogger(__name__)
 
 
 class LegalDocumentParser:
@@ -28,7 +31,7 @@ class LegalDocumentParser:
                     if page.extract_text():
                         full_text += page.extract_text() + "\n"
         except Exception as e:
-            print(f"Error extrayendo {self.pdf_path}: {e}")
+            logger.warning("Error extrayendo %s: %s", self.pdf_path, e)
             return ""
         
         self._text = full_text
