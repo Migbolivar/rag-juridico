@@ -20,7 +20,7 @@ def test_imports():
     assert hasher is not None, "DocumentHasher should instantiate"
     
     # Test PIIDetector
-    detector = PIIDetector(use_spacy=False)
+    detector = PIIDetector()
     test_text = "El paciente Juan Pérez con cédula 12345678 y diagnóstico Diabetes tipo 2."
     detected = detector.detect_pii(test_text)
     assert "cedula" in detected, "Should detect cedula"
@@ -101,7 +101,7 @@ def test_venezuela_patterns():
     """Test Venezuelan PII patterns."""
     from src.nlp.pii_detector import PIIDetector
     
-    detector = PIIDetector(use_spacy=False)
+    detector = PIIDetector()
     
     # Test cedula detection
     text_with_cedula = "Cédula: 12345678, nombre: María"
