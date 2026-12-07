@@ -1,0 +1,87 @@
+[
+  {
+    "id": "lottt",
+    "titulo": "Ley Orgánica del Trabajo, los Trabajadores y las Trabajadoras (LOTTT)",
+    "archivo_pdf": "lottt_ley_organica_del_trabajo.pdf"
+  },
+  {
+    "id": "crbv",
+    "titulo": "Constitución de la República Bolivariana de Venezuela (CRBV)",
+    "archivo_pdf": "constitucion_republica_bolivariana_venezuela.pdf"
+  },
+  {
+    "id": "lopcymat",
+    "titulo": "Ley Orgánica de Prevención, Condiciones y Medio Ambiente de Trabajo (LOPCYMAT)",
+    "archivo_pdf": "lopcymat_prevencion_condiciones_medio_ambiente.pdf"
+  },
+  {
+    "id": "cot",
+    "titulo": "Código Orgánico Tributario (COT)",
+    "archivo_pdf": "codigo_organico_tributario.pdf"
+  },
+  {
+    "id": "ley_educacion",
+    "titulo": "Ley Orgánica de Educación (Títulos, Certificaciones y Convalidaciones)",
+    "archivo_pdf": "ley_organica_educacion_titulos.pdf"
+  },
+  {
+    "id": "ley_simplificacion_tramites",
+    "titulo": "Decreto con Rango, Valor y Fuerza de Ley de Simplificación de Trámites Administrativos",
+    "archivo_pdf": "ley_simplificacion_tramites_administrativos.pdf"
+  },
+  {
+    "id": "ley_infogobierno",
+    "titulo": "Ley de Infogobierno (Interoperabilidad y Trámites Electrónicos)",
+    "archivo_pdf": "ley_infogobierno_simplificacion_tramites.pdf"
+  },
+  {
+    "id": "decreto_cestaticket_derogado_4198",
+    "titulo": "Decreto Presidencial N° 4.198 (Reajuste Histórico Cestaticket 2020 - DEROGADO)",
+    "archivo_pdf": "decreto_4198_cestaticket_historico_derogado.pdf"
+  },
+  {
+    "id": "decreto_cestaticket_4810",
+    "titulo": "Decreto Presidencial N° 4.810 (Reajuste del Cestaticket Socialista VIGENTE)",
+    "archivo_pdf": "gaceta_oficial_decreto_cestaticket.pdf"
+  },
+  {
+    "id": "decreto_inamovilidad_4414",
+    "titulo": "Decreto Presidencial N° 4.414 (Inamovilidad Laboral Especial)",
+    "archivo_pdf": "decreto_inamovilidad_laboral.pdf"
+  },
+  {
+    "id": "ley_seguro_social",
+    "titulo": "Ley del Seguro Social (IVSS)",
+    "archivo_pdf": "ley_seguro_social_ivss.pdf"
+  },
+  {
+    "id": "reglamento_seguro_social",
+    "titulo": "Reglamento General de la Ley del Seguro Social (Decreto N° 1.297)",
+    "archivo_pdf": "reglamento_general_ley_seguro_social.pdf"
+  },
+  {
+    "id": "reglamento_tiempo_trabajo",
+    "titulo": "Reglamento Parcial de la LOTTT sobre el Tiempo de Trabajo",
+    "archivo_pdf": "reglamento_parcial_lottt_tiempo_trabajo.pdf"
+  },
+  {
+    "id": "lopt",
+    "titulo": "Ley Orgánica Procesal del Trabajo (LOPT)",
+    "archivo_pdf": "ley_organica_procesal_del_trabajo.pdf"
+  },
+  {
+    "id": "providencia_inpsasel_003",
+    "titulo": "Providencia Administrativa N° 003-2006 (Comités de Seguridad y Salud Laboral)",
+    "archivo_pdf": "providencia_inpsasel_comites_salud_laboral.pdf"
+  },
+  {
+    "id": "anexo_liquidacion_p07",
+    "titulo": "Anexo Documental: Recibo Oficial de Liquidación y Finiquito Laboral (Expediente LIQ-2026-0630-07)",
+    "archivo_pdf": "anexo_recibo_pago_liquidacion_p07.pdf"
+  },
+  {
+    "id": "anexo_auditoria_p14",
+    "titulo": "Anexo Documental: Acta de Auditoría de Nómina y Contingencias Procesales (Expediente AUD-JUR-2026-14)",
+    "archivo_pdf": "anexo_acta_auditoria_nomina_p14.pdf"
+  }
+]
