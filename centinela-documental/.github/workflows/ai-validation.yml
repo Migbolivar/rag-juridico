@@ -1,0 +1,60 @@
+name: AI Validation
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Run unit tests
+        run: |
+          pytest tests/ -v
+      
+      - name: Validate salida.json format
+        run: |
+          python -c "
+          import json
+          # Validar estructura básica de salida.json
+          with open('salida.json', 'r') as f:
+              data = json.load(f)
+          
+          required_fields = ['reto', 'repositorio', 'commit', 'inicio', 'fin', 'procesados', 'casos']
+          for field in required_fields:
+              assert field in data, f'Missing field: {field}'
+          
+          # Validar reto
+          assert data['reto'] == 'centinela_documental', f'Invalid reto: {data[\"reto\"]}'
+          
+          # Validar casos
+          assert len(data['casos']) > 0, 'No cases found'
+          
+          for caso in data['casos']:
+              assert 'caso' in caso, 'Missing caso field'
+              assert 'nivel_riesgo' in caso, 'Missing nivel_riesgo field'
+              assert caso['nivel_riesgo'] in ['BAJO RIESGO', 'ALTO RIESGO'], 'Invalid riesgo level'
+              assert 'anomalias' in caso, 'Missing anomalias field'
+              assert 'texto_anonimizado' in caso, 'Missing texto_anonimizado field'
+          
+          print('✓ salida.json validation passed')
+          "
+      
+      - name: Code quality check
+        run: |
+          python -m pylint src/ --disable=R,C --errors-fmt='%(code)s: %(line)s'
