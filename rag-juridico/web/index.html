@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es" dir="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Centinela Documental - RAG Jurídico</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,opsz,wght@0,18,300;0,18,400;0,18,700;1,18,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="main-container">
+    
+    <!-- Header -->
+    <header class="header">
+      <h1>Centinela Documental</h1>
+      <p>Sistema de verificación de documentos RAG jurídico • Hackatón Venezuela INNOVA 2026</p>
+    </header>
+
+    <!-- Subir documento -->
+    <section class="section" id="upload-section">
+      <h2>Cargar Documento</h2>
+      <div class="upload-area" id="drop-zone">
+        <p>Arrastra y suelta un documento PDF o imagen aquí</p>
+        <p>o haz clic para seleccionar</p>
+        <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg">
+      </div>
+      <button class="btn btn-primary" style="margin-top: 1rem;" id="btn-browse">
+        Seleccionar archivo
+      </button>
+    </section>
+
+    <!-- Resultados -->
+    <section class="section" id="results-section" style="display: none;">
+      <h2>Resultados del Análisis</h2>
+      <div id="results-container">
+        <!-- Resultados se insertarán aquí -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Centinela Documental • RAG Jurídico • Hackatón Venezuela INNOVA 2026</p>
+    </footer>
+
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // Estado de la aplicación
+    const appState = {
+      cases: [],
+      currentDocument: null
+    };
+
+    // Elementos del DOM
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const btnBrowse = document.getElementById('btn-browse');
+    const resultsSection = document.getElementById('results-section');
+    const resultsContainer = document.getElementById('results-container');
+
+    // Inicializar drag-and-drop
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, preventDefault);
+    });
+
+    function preventDefault(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'));
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'));
+    });
+
+    dropZone.addEventListener('drop', handleDrop);
+
+    function handleDrop(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) {
+        fileInput.files = files;
+        processFile(files[0]);
+      }
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        processFile(e.target.files[0]);
+      }
+    });
+
+    btnBrowse.addEventListener('click', () => fileInput.click());
+
+    // Procesar archivo
+    async function processFile(file) {
+      // Mostrar estado de carga
+      resultsSection.style.display = 'block';
+      resultsContainer.innerHTML = '<div class="result-card"><p>Procesando documento...</p></div>';
+      
+      // Crear form data para enviar al backend
+      const formData = new FormData();
+      formData.append('documento', file);
+      
+      try {
+        // Llamar al backend FastAPI
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!response.ok) {
+          throw new Error('Error en la respuesta del servidor');
+        }
+        
+        const result = await response.json();
+        mostrarResultados(result);
+        
+      } catch (error) {
+        console.error('Error procesando documento:', error);
+        resultsContainer.innerHTML = `
+          <div class="result-card rojo-riesgo">
+            <h3>Error</h3>
+            <p>No se pudo procesar el documento. Asegúrate de que sea un archivo PDF o imagen válido.</p>
+          </div>
+        `;
+      }
+    }
+
+    // Mostrar resultados
+    function mostrarResultados(result) {
+      const { reto, casos, estadisticas } = result;
+      
+      let html = '';
+      
+      // Resumen general
+      html += `
+        <div class="result-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span>
+              <h3>Dictamen</h3>
+              <span class="risk-badge ${estadisticas.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo'}">
+                ${estadisticas.nivel_riesgo}
+              </span>
+            </span>
+            <span style="font-size: 2rem; font-weight: bold;">${estadisticas.puntaje_eb.toFixed(2)}/10.0</span>
+          </div>
+        </div>
+      `;
+      
+      // Casos procesados
+      html += `
+        <h3>Análisis de Casos (${casos.length} casos)</h3>
+      `;
+      
+      casos.forEach((caso, index) => {
+        const riesgoClass = caso.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo';
+        html += `
+          <div class="result-card ${riesgoClass}">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span>
+                <strong>Caso ${caso.caso}</strong><br>
+                <small style="color: var(--gris-medium);">(${caso.nivel_riesgo})</small>
+              </span>
+              <span class="risk-badge ${riesgoClass}">
+                ${caso.nivel_riesgo}
+              </span>
+            </div>
+            <p style="color: var(--negro-texto); font-size: 0.9rem; margin: 0.5rem 0;">
+              ${caso.texto_anonimizado || 'Sin texto anonimizado'}
+            </p>
+            ${caso.anomalias && caso.anomalias.length > 0 ? `
+              <p style="color: var(--gris-medium); font-size: 0.8rem; margin: 0.3rem 0;">
+                Anomalías detectadas: ${caso.anomalias.join(', ')}
+              </p>
+            ` : ''}
+          </div>
+        `;
+      });
+      
+      // Indicador de privacidad
+      const privacidadPct = estadisticas.privacidad_porcentaje;
+      const privacidadClass = privacidadPct >= 75 ? 'privacy-high' : privacidadPct >= 50 ? 'privacy-medium' : 'privacy-low';
+      const privacidadTexto = privacidadPct >= 75 ? 'Excelente' : privacidadPct >= 50 ? 'Satisfactorio' : 'Necesita mejorar';
+      
+      html += `
+        <div class="result-card">
+          <h3>Protección de Privacidad</h3>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+            <span>Porcentaje de contenido no sensible conservado: <strong>${privacidadPct}%</strong></span>
+            <span class="privacy-indicator ${privacidadClass}">${privacidadTexto}</span>
+          </div>
+          <div style="margin-top: 0.5rem;">
+            <small>Meta: ≥75% contenido no sensible conservado</small>
+          </div>
+        </div>
+      `;
+      
+      resultsContainer.innerHTML = html;
+    }
+
+    // Inicializar
+    document.addEventListener('DOMContentLoaded', () => {
+      // Efecto de entrada suave
+      const elements = document.querySelectorAll('.section');
+      elements.forEach((el, index) => {
+        el.style.transitionDelay = `${index * 0.1}s`;
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+      });
+      
+      setTimeout(() => {
+        elements.forEach(el => {
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        });
+      }, 100);
+    });
+  </script>
+</body>
+</html>

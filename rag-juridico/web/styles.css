@@ -1,0 +1,276 @@
+/* Centinela Documental - RAG Jurídico
+   Paleta de colores: "Cremo Serio" (crema serio)
+   -- Color principal: crema suave para fondos
+   -- Color secundario: beige cálido para acentos
+   -- Color texto: negro carbón para legibilidad
+   -- Color sutil: gris medio para elementos secundarios
+*/
+
+:root {
+  --crema-fondo: #FAF9F6;
+  --crema-card: #F5F4F0;
+  --beige-acento: #C9BDA4;
+  --beige-suave: #E8E4DC;
+  --negro-texto: #2D2D2D;
+  --gris-medium: #8C8C8C;
+  --verde-riesgo: #8B5A31;
+  --rojo-riesgo: #C44539;
+  --verde-bajo: #7D9942;
+  --border-radius: 8px;
+  --box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Body y base */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--crema-fondo);
+  color: var(--negro-texto);
+  margin: 0;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* Contenedor principal */
+.main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Encabezado */
+.header {
+  background: var(--crema-card);
+  border-radius: var(--border-radius);
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--box-shadow);
+  border: 1px solid var(--beige-suave);
+}
+
+.header h1 {
+  color: var(--negro-texto);
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  font-weight: 300;
+}
+
+.header p {
+  color: var(--gris-medium);
+  font-size: 1rem;
+}
+
+/* Secciones */
+.section {
+  background: var(--crema-card);
+  border-radius: var(--border-radius);
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--box-shadow);
+  border: 1px solid var(--beige-suave);
+}
+
+/* Upload area */
+.upload-area {
+  border: 2dashed var(--beige-acento);
+  border-radius: var(--border-radius);
+  padding: 3rem 2rem;
+  text-align: center;
+  margin: 2rem 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+  border-color: var(--beige-acento);
+  background: var(--beige-suave);
+}
+
+.upload-area.dragover {
+  border-color: var(--beige-acento);
+  background: var(--beige-suave);
+  transform: scale(1.02);
+}
+
+.upload-area input {
+  display: none;
+}
+
+/* Botones */
+.btn {
+  display: inline-block;
+  background: var(--beige-acento);
+  color: var(--negro-texto);
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border: none;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: var(--crema-fondo);
+  color: var(--negro-texto);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--beige-acento);
+}
+
+.btn-primary:hover {
+  background: var(--crema-fondo);
+  color: var(--negro-texto);
+}
+
+.btn-success {
+  background: var(--verde-bajo);
+  color: white;
+}
+
+.btn-success:hover {
+  background: #6b8f39;
+}
+
+.btn-warning {
+  background: var(--verde-riesgo);
+  color: white;
+}
+
+.btn-warning:hover {
+  background: #a03d2e;
+}
+
+/* Tarjetas de resultado */
+.result-card {
+  background: white;
+  border-radius: var(--border-radius);
+  padding: 1.5rem;
+  margin: 1rem 0;
+  box-shadow: var(--box-shadow);
+  border: 1px solid var(--beige-suave);
+}
+
+.result-card.alto-riesgo {
+  border-left: 4px solid var(--rojo-riesgo);
+}
+
+.result-card.bajo-riesgo {
+  border-left: 4px solid var(--verde-bajo);
+}
+
+.result-card .risk-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-left: 1rem;
+}
+
+.result-card.alto-riesgo .risk-badge {
+  background: var(--rojo-riesgo);
+  color: white;
+}
+
+.result-card.bajo-riesgo .risk-badge {
+  background: var(--verde-bajo);
+  color: white;
+}
+
+/* Tabla de anomalías */
+.anomalies-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.anomalies-table th,
+.anomalies-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--beige-suave);
+}
+
+.anomalies-table th {
+  color: var(--gris-medium);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.anomalies-table tr:hover {
+  background: var(--beige-suave);
+}
+
+/* Indicadores de privacidad */
+.privacy-indicator {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  background: var(--beige-suave);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  margin: 0.2rem;
+}
+
+.privacy-high {
+  color: var(--verde-riesgo);
+}
+
+.privacy-medium {
+  color: var(--beige-acento);
+}
+
+.privacy-low {
+  color: var(--rojo-riesgo);
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 2rem;
+  color: var(--gris-medium);
+  font-size: 0.85rem;
+  margin-top: 3rem;
+}
+
+/* Animaciones */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .main-container {
+    padding: 1rem;
+  }
+  
+  .header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .upload-area {
+    padding: 2rem 1rem;
+  }
+  
+  .btn {
+    width: 100%;
+    padding: 0.8rem;
+  }
+}
