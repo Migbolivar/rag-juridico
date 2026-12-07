@@ -260,10 +260,8 @@
       corpusGrid.querySelectorAll('.doc-ask').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const q = btn.getAttribute('data-q');
           const doc = btn.getAttribute('data-doc');
-          questionInput.value = q;
-          runConsult(q, doc);
+          showDocIndex(doc);
           window.scrollTo({ top: document.getElementById('consultar').offsetTop - 80, behavior: 'smooth' });
         });
       });
@@ -426,6 +424,112 @@
       return { html: htmlOut, isDirect: true };
     }
 
+    function extractIndex(chunks) {
+      const items = [];
+      const seen = new Set();
+      const add = (type, label) => {
+        const clean = label.replace(/\s+/g, ' ').trim();
+        const key = (type + '|' + clean).toLowerCase();
+        if (!clean || seen.has(key)) return;
+        seen.add(key);
+        items.push({ type, label: clean });
+      };
+      const patterns = [
+        { type: 'Preámbulo', re: /\bPRE[ÁA]MBULO\b/i },
+        { type: 'Título', re: /\b(T[ÍI]TULO\s+(?:[IVXLCDM]+|\d+|PRELIMINAR)[^\n]{0,140})/i },
+        { type: 'Capítulo', re: /\b(CAP[ÍI]TULO\s+(?:[IVXLCDM]+|\d+)[^\n]{0,140})/i },
+        { type: 'Disposiciones', re: /\b(DISPOSICI[ÓO]N(?:ES)?\s+[^\n]{0,120}|DISPOSICIONES\s+(?:TRANSITORIAS|FINALES|DEROGATORIAS)[^\n]{0,80})/i },
+      ];
+      for (const chunk of (chunks || [])) {
+        const lines = String(chunk).split(/\n+/);
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          for (const p of patterns) {
+            const m = line.match(p.re);
+            if (m) {
+              // Avoid capturing very long trailing article text
+              let label = (m[1] || m[0]).replace(/\s*Art[ií]culo\s+\d+.*$/i, '').trim();
+              if (label.length > 160) label = label.slice(0, 157) + '...';
+              add(p.type, label);
+            }
+          }
+        }
+      }
+      return items;
+    }
+
+    async function showDocIndex(docId) {
+      const doc = CORPUS.find(d => d.id === docId);
+      if (!doc) return;
+      statusLine.innerHTML = '<span class="loading-dot"></span> Cargando índice del documento...';
+      resultsList.innerHTML = '';
+      clearBtn.style.display = 'inline-flex';
+      try {
+        const meta = METADATA[doc.id] || {};
+        let chunks = [];
+        try { chunks = await loadDocChunks(doc.id); } catch (e) { chunks = []; }
+        const indexItems = extractIndex(chunks);
+
+        // build fallback mini-structure from metadata
+        const metaBits = [];
+        if (meta.articulos) metaBits.push(`${meta.articulos} artículos`);
+        if (meta.titulos) metaBits.push(`${meta.titulos} títulos`);
+        if (meta.capitulos) metaBits.push(`${meta.capitulos} capítulos`);
+        const metaLine = metaBits.length ? `<p class="result-text" style="margin-top:8px;"><strong>Estructura detectada:</strong> ${escapeHtml(metaBits.join(', '))}.</p>` : '';
+        const metaNote = meta.nota ? `<p class="muted" style="margin-top:8px;">${escapeHtml(meta.nota)}</p>` : '';
+
+        let indexHtml = '';
+        if (indexItems.length) {
+          indexHtml = `
+            <ol class="doc-index-list">
+              ${indexItems.map(it => `
+                <li class="doc-index-item doc-index-${it.type.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}">
+                  <span class="doc-index-type">${escapeHtml(it.type)}</span>
+                  <span class="doc-index-label">${escapeHtml(it.label)}</span>
+                </li>`).join('')}
+            </ol>`;
+        } else {
+          indexHtml = `
+            <p class="result-text">No se pudo extraer un índice estructurado automáticamente de este documento (puede ser un PDF escaneado o sin encabezados detectables).</p>
+            ${metaLine || ''}
+            ${metaNote || ''}
+            <p class="result-text" style="margin-top:10px;">Aun así puedes consultarlo por preguntas en lenguaje natural.</p>`;
+        }
+
+        statusLine.textContent = `Índice del documento: ${doc.titulo}`;
+        resultsList.innerHTML = `
+          <article class="result-card answer-card">
+            <div class="result-source">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+              <span>${escapeHtml(doc.titulo)}</span>
+            </div>
+            <p class="answer-intro">Índice completo detectado del documento (títulos, capítulos y disposiciones).</p>
+            ${indexHtml}
+            ${indexItems.length ? (metaLine + metaNote) : ''}
+            <div class="index-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+              <button class="btn-primary" id="askThisDocBtn">Hacer una pregunta sobre este documento</button>
+              <button class="btn-ghost" id="askSuggestedBtn">Usar pregunta sugerida</button>
+            </div>
+            <p class="answer-note">Índice extraído automáticamente del texto del corpus; puede variar según el formato del PDF.</p>
+          </article>`;
+
+        document.getElementById('askThisDocBtn').addEventListener('click', () => {
+          questionInput.focus();
+          questionInput.placeholder = `Escribe tu pregunta sobre ${doc.titulo}...`;
+          questionInput.dataset.doc = doc.id;
+        });
+        document.getElementById('askSuggestedBtn').addEventListener('click', () => {
+          questionInput.value = doc.pregunta;
+          runConsult(doc.pregunta, doc.id);
+        });
+      } catch (err) {
+        console.error(err);
+        statusLine.textContent = `No se pudo cargar el índice de ${doc.titulo}`;
+        resultsList.innerHTML = `<article class="result-card"><p class="result-text">Ocurrió un error al cargar el índice. Intenta de nuevo.</p></article>`;
+      }
+    }
+
     async function runConsult(question, docName) {
       const q = (question || questionInput.value).trim();
       if (!q) { questionInput.focus(); return; }
@@ -526,10 +630,12 @@
     }
 
     // Events
-    askBtn.addEventListener('click', () => runConsult());
-    questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConsult(); });
+    askBtn.addEventListener('click', () => runConsult(questionInput.value, questionInput.dataset.doc || null));
+    questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConsult(questionInput.value, questionInput.dataset.doc || null); });
     clearBtn.addEventListener('click', () => {
       questionInput.value = '';
+      delete questionInput.dataset.doc;
+      questionInput.placeholder = 'Ej.: ¿Qué dice la ley sobre horas extras?';
       resultsList.innerHTML = '';
       statusLine.textContent = 'Escribe una pregunta arriba para consultar el corpus legal.';
       clearBtn.style.display = 'none';

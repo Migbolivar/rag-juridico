@@ -185,3 +185,15 @@ code { background: #f0ebe3; padding: 2px 6px; border-radius: 4px; font-size: 0.9
 .answer-points li { margin: 10px 0; line-height: 1.75; font-size: 0.94rem; }
 .answer-points li::marker { color: #B89F7A; }
 .answer-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed #E6DED1; font-size: 0.8rem; color: var(--ink-muted); }
+
+/* Document index */
+.doc-index-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.doc-index-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: #FBF8F3; border: 1px solid #EFE8DD; border-radius: 8px; }
+.doc-index-type { flex: 0 0 auto; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #7A6A55; background: #F0E8DA; padding: 4px 8px; border-radius: 999px; min-width: 84px; text-align: center; }
+.doc-index-label { color: #3E3B37; font-size: 0.9rem; line-height: 1.6; }
+.doc-index-item.doc-index-titulo { background: #F6F1E8; border-color: #E6DACA; }
+.doc-index-item.doc-index-titulo .doc-index-type { background: #E8DCC8; color: #5E4A32; }
+.doc-index-item.doc-index-capitulo { margin-left: 18px; }
+.doc-index-item.doc-index-disposiciones { background: #F7F4EF; }
+.index-actions .btn-primary { padding: 10px 16px; font-size: 0.88rem; }
+.index-actions .btn-ghost { padding: 10px 14px; }
