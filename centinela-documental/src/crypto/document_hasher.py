@@ -1,6 +1,7 @@
 """Cryptographic module for document hashing and security."""
 
 import hashlib
+from datetime import datetime
 import json
 from pathlib import Path
 from typing import Dict, Any, Optional
