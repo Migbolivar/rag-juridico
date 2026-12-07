@@ -1,4 +1,4 @@
-# Centinela Documental - RAG Jurídico Individual
+# RAG Jurídico Venezuela - RAG Jurídico Individual
 
 Sistema de inteligencia artificial para verificación de documentos oficiales, detección de fraude y protección de privacidad.
 

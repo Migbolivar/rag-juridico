@@ -1,227 +1,386 @@
 <!DOCTYPE html>
-<html lang="es" dir="es">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Centinela Documental - RAG Jurídico</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>RAG Jurídico Venezuela - Consulta Legal</title>
+  <meta name="description" content="Consulta inteligente sobre leyes y normativa venezolana. RAG Jurídico - Hackatón Venezuela INNOVA 2026.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,opsz,wght@0,18,300;0,18,400;0,18,700;1,18,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="main-container">
-    
-    <!-- Header -->
-    <header class="header">
-      <h1>Centinela Documental</h1>
-      <p>Sistema de verificación de documentos RAG jurídico • Hackatón Venezuela INNOVA 2026</p>
-    </header>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="RAG Jurídico Venezuela">
+        <span class="brand-icon" aria-hidden="true">
+          <!-- Balance scale / justice icon -->
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3v18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5 7h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M7 7l-4 7h8L7 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M17 7l-4 7h8l-4-7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M9 21h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="12" cy="7" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">RAG Jurídico</span>
+          <span class="brand-tag">Venezuela</span>
+        </span>
+      </a>
+      <nav class="header-nav">
+        <a href="#consultar" class="nav-link">Consultar</a>
+        <a href="#corpus" class="nav-link">Corpus legal</a>
+        <a href="https://github.com/Migbolivar/rag-juridico" target="_blank" rel="noopener" class="nav-link nav-link-muted">GitHub</a>
+      </nav>
+    </div>
+  </header>
 
-    <!-- Subir documento -->
-    <section class="section" id="upload-section">
-      <h2>Cargar Documento</h2>
-      <div class="upload-area" id="drop-zone">
-        <p>Arrastra y suelta un documento PDF o imagen aquí</p>
-        <p>o haz clic para seleccionar</p>
-        <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg">
-      </div>
-      <button class="btn btn-primary" style="margin-top: 1rem;" id="btn-browse">
-        Seleccionar archivo
-      </button>
-    </section>
+  <main>
+    <!-- Hero / Search -->
+    <section class="hero" id="consultar">
+      <div class="container hero-inner">
+        <p class="eyebrow">Asistente legal sobre normativa venezolana</p>
+        <h1 class="hero-title">Consulta las leyes de <span class="accent">Venezuela</span></h1>
+        <p class="hero-lead">
+          Haz preguntas en lenguaje natural y obtén respuestas basadas en el corpus normativo oficial:
+          Constitución, LOTTT, COT, LOPCYMAT, Seguro Social y más.
+        </p>
 
-    <!-- Resultados -->
-    <section class="section" id="results-section" style="display: none;">
-      <h2>Resultados del Análisis</h2>
-      <div id="results-container">
-        <!-- Resultados se insertarán aquí -->
-      </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-      <p>Centinela Documental • RAG Jurídico • Hackatón Venezuela INNOVA 2026</p>
-    </footer>
-
-  </div>
-
-  <!-- Scripts -->
-  <script>
-    // Estado de la aplicación
-    const appState = {
-      cases: [],
-      currentDocument: null
-    };
-
-    // Elementos del DOM
-    const dropZone = document.getElementById('drop-zone');
-    const fileInput = document.getElementById('file-input');
-    const btnBrowse = document.getElementById('btn-browse');
-    const resultsSection = document.getElementById('results-section');
-    const resultsContainer = document.getElementById('results-container');
-
-    // Inicializar drag-and-drop
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-      dropZone.addEventListener(eventName, preventDefault);
-    });
-
-    function preventDefault(e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-
-    ['dragenter', 'dragover'].forEach(eventName => {
-      dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'));
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-      dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'));
-    });
-
-    dropZone.addEventListener('drop', handleDrop);
-
-    function handleDrop(e) {
-      const dt = e.dataTransfer;
-      const files = dt.files;
-      if (files.length > 0) {
-        fileInput.files = files;
-        processFile(files[0]);
-      }
-    }
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) {
-        processFile(e.target.files[0]);
-      }
-    });
-
-    btnBrowse.addEventListener('click', () => fileInput.click());
-
-    // Procesar archivo
-    async function processFile(file) {
-      // Mostrar estado de carga
-      resultsSection.style.display = 'block';
-      resultsContainer.innerHTML = '<div class="result-card"><p>Procesando documento...</p></div>';
-      
-      // Crear form data para enviar al backend
-      const formData = new FormData();
-      formData.append('documento', file);
-      
-      try {
-        // Llamar al backend FastAPI
-        const response = await fetch('/api/analyze', {
-          method: 'POST',
-          body: formData
-        });
-        
-        if (!response.ok) {
-          throw new Error('Error en la respuesta del servidor');
-        }
-        
-        const result = await response.json();
-        mostrarResultados(result);
-        
-      } catch (error) {
-        console.error('Error procesando documento:', error);
-        resultsContainer.innerHTML = `
-          <div class="result-card rojo-riesgo">
-            <h3>Error</h3>
-            <p>No se pudo procesar el documento. Asegúrate de que sea un archivo PDF o imagen válido.</p>
-          </div>
-        `;
-      }
-    }
-
-    // Mostrar resultados
-    function mostrarResultados(result) {
-      const { reto, casos, estadisticas } = result;
-      
-      let html = '';
-      
-      // Resumen general
-      html += `
-        <div class="result-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span>
-              <h3>Dictamen</h3>
-              <span class="risk-badge ${estadisticas.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo'}">
-                ${estadisticas.nivel_riesgo}
+        <div class="search-panel">
+          <label class="search-label" for="questionInput">¿Qué deseas consultar?</label>
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               </span>
-            </span>
-            <span style="font-size: 2rem; font-weight: bold;">${estadisticas.puntaje_eb.toFixed(2)}/10.0</span>
-          </div>
-        </div>
-      `;
-      
-      // Casos procesados
-      html += `
-        <h3>Análisis de Casos (${casos.length} casos)</h3>
-      `;
-      
-      casos.forEach((caso, index) => {
-        const riesgoClass = caso.nivel_riesgo === 'ALTO RIESGO' ? 'alto-riesgo' : 'bajo-riesgo';
-        html += `
-          <div class="result-card ${riesgoClass}">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span>
-                <strong>Caso ${caso.caso}</strong><br>
-                <small style="color: var(--gris-medium);">(${caso.nivel_riesgo})</small>
-              </span>
-              <span class="risk-badge ${riesgoClass}">
-                ${caso.nivel_riesgo}
-              </span>
+              <input id="questionInput" type="text" class="search-input" placeholder="Ej: ¿Cuáles son los derechos fundamentales en la Constitución?" autocomplete="off">
             </div>
-            <p style="color: var(--negro-texto); font-size: 0.9rem; margin: 0.5rem 0;">
-              ${caso.texto_anonimizado || 'Sin texto anonimizado'}
-            </p>
-            ${caso.anomalias && caso.anomalias.length > 0 ? `
-              <p style="color: var(--gris-medium); font-size: 0.8rem; margin: 0.3rem 0;">
-                Anomalías detectadas: ${caso.anomalias.join(', ')}
-              </p>
-            ` : ''}
+            <button id="askBtn" class="btn-primary" type="button">
+              <span>Consultar</span>
+            </button>
           </div>
-        `;
-      });
-      
-      // Indicador de privacidad
-      const privacidadPct = estadisticas.privacidad_porcentaje;
-      const privacidadClass = privacidadPct >= 75 ? 'privacy-high' : privacidadPct >= 50 ? 'privacy-medium' : 'privacy-low';
-      const privacidadTexto = privacidadPct >= 75 ? 'Excelente' : privacidadPct >= 50 ? 'Satisfactorio' : 'Necesita mejorar';
-      
-      html += `
-        <div class="result-card">
-          <h3>Protección de Privacidad</h3>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
-            <span>Porcentaje de contenido no sensible conservado: <strong>${privacidadPct}%</strong></span>
-            <span class="privacy-indicator ${privacidadClass}">${privacidadTexto}</span>
-          </div>
-          <div style="margin-top: 0.5rem;">
-            <small>Meta: ≥75% contenido no sensible conservado</small>
+          <div class="suggestions" aria-label="Sugerencias">
+            <span class="suggestions-label">Prueba con:</span>
+            <button class="chip" data-q="¿Cuáles son los derechos fundamentales garantizados por la Constitución?">Derechos fundamentales</button>
+            <button class="chip" data-q="¿Qué establece la LOTTT sobre la jornada de trabajo y horas extras?">Jornada laboral (LOTTT)</button>
+            <button class="chip" data-q="¿Qué beneficios cubre el Seguro Social IVSS?">Beneficios IVSS</button>
+            <button class="chip" data-q="¿Qué dice la LOPCYMAT sobre seguridad y salud en el trabajo?">Seguridad laboral</button>
           </div>
         </div>
-      `;
-      
-      resultsContainer.innerHTML = html;
+
+        <div class="trust-row">
+          <div class="trust-item">
+            <span class="trust-num">17</span>
+            <span class="trust-text">documentos normativos</span>
+          </div>
+          <div class="trust-divider"></div>
+          <div class="trust-item">
+            <span class="trust-num">100%</span>
+            <span class="trust-text">corpus venezolano</span>
+          </div>
+          <div class="trust-divider"></div>
+          <div class="trust-item">
+            <span class="trust-num">RAG</span>
+            <span class="trust-text">respuestas con contexto</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="results-section" id="resultsSection" aria-live="polite">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Resultado</p>
+            <h2 class="section-title">Respuesta a tu consulta</h2>
+          </div>
+          <button id="clearBtn" class="btn-ghost" type="button" style="display:none;">Limpiar</button>
+        </div>
+
+        <div id="statusLine" class="status-line">Escribe una pregunta arriba para consultar el corpus legal.</div>
+
+        <div id="resultsList" class="results-list">
+          <!-- results injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Corpus / Fichas -->
+    <section class="corpus-section" id="corpus">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Base normativa</p>
+            <h2 class="section-title">Corpus legal disponible</h2>
+            <p class="section-lead">Selecciona un documento para hacer una consulta guiada sobre su contenido.</p>
+          </div>
+        </div>
+
+        <div class="filters">
+          <button class="filter-btn active" data-filter="all">Todos</button>
+          <button class="filter-btn" data-filter="constitucional">Constitucional</button>
+          <button class="filter-btn" data-filter="laboral">Laboral</button>
+          <button class="filter-btn" data-filter="tributario">Tributario</button>
+          <button class="filter-btn" data-filter="seguridad">Seguridad social</button>
+          <button class="filter-btn" data-filter="administrativo">Administrativo</button>
+        </div>
+
+        <div id="corpusGrid" class="corpus-grid">
+          <!-- cards injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- About / How it works -->
+    <section class="about-section">
+      <div class="container about-grid">
+        <div class="about-card">
+          <div class="about-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Pregunta en lenguaje natural</h3>
+          <p>Escribe tu duda como se la harías a un abogado. El sistema busca en la normativa relevante.</p>
+        </div>
+        <div class="about-card">
+          <div class="about-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Basado en fuentes oficiales</h3>
+          <p>Las respuestas se sustentan en el corpus normativo venezolano cargado en el proyecto.</p>
+        </div>
+        <div class="about-card">
+          <div class="about-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 7a5 5 0 015 5v1h-2v-2a3 3 0 00-6 0v2H7v-2a3 3 0 00-6 0v2H2v-2A5 5 0 0112 7zM2 12s3-3 5-3 5 3 5 3-3 3-5 3-5z" stroke="currentColor" stroke-width="1.2"/></svg>
+          </div>
+          <h3>Privacidad y transparencia</h3>
+          <p>Diseñado para consulta informativa. Verifica siempre con la fuente oficial para decisiones legales.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-icon small" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3v18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5 7h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M7 7l-4 7h8L7 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M17 7l-4 7h8l-4-7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M9 21h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="footer-name">RAG Jurídico Venezuela</span>
+      </div>
+      <p class="footer-meta">Hackatón Venezuela INNOVA 2026 · Reto 3 · <a href="https://github.com/Migbolivar/rag-juridico" target="_blank" rel="noopener">Repositorio</a></p>
+    </div>
+  </footer>
+  <script>
+    // Corpus normativo (17 documentos)
+    const CORPUS = [
+      { id: 'constitucion_republica_bolivariana_venezuela', titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)', categoria: 'constitucional', tipo: 'Constitución', desc: 'Carta magna. Derechos fundamentales, organización del Estado y garantías constitucionales.', pregunta: '¿Cuáles son los derechos fundamentales garantizados por la Constitución?' },
+      { id: 'lottt_ley_organica_del_trabajo', titulo: 'Ley Orgánica del Trabajo (LOTTT)', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Régimen laboral: jornada, salarios, prestaciones, despido y derechos de trabajadores.', pregunta: '¿Qué establece la LOTTT sobre la jornada de trabajo y las horas extras?' },
+      { id: 'reglamento_parcial_lottt_tiempo_trabajo', titulo: 'Reglamento Parcial LOTTT (Tiempo de Trabajo)', categoria: 'laboral', tipo: 'Reglamento', desc: 'Desarrollo reglamentario sobre tiempo de trabajo y jornada laboral.', pregunta: '¿Cómo regula el reglamento parcial de la LOTTT el tiempo de trabajo?' },
+      { id: 'ley_organica_procesal_del_trabajo', titulo: 'Ley Orgánica Procesal del Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Procedimientos judiciales en materia laboral y tutela de derechos.', pregunta: '¿Cómo funciona el procedimiento laboral según la ley procesal del trabajo?' },
+      { id: 'decreto_inamovilidad_laboral', titulo: 'Decreto de Inamovilidad Laboral', categoria: 'laboral', tipo: 'Decreto', desc: 'Protección especial de estabilidad laboral vigente.', pregunta: '¿Qué establece el decreto de inamovilidad laboral?' },
+      { id: 'codigo_organico_tributario', titulo: 'Código Orgánico Tributario (COT)', categoria: 'tributario', tipo: 'Código', desc: 'Normas sobre tributos, obligaciones fiscales, sanciones y procedimientos.', pregunta: '¿Qué establece el Código Orgánico Tributario sobre las obligaciones de los contribuyentes?' },
+      { id: 'ley_seguro_social_ivss', titulo: 'Ley del Seguro Social (IVSS)', categoria: 'seguridad', tipo: 'Ley', desc: 'Cobertura del seguro social: salud, pensiones y contingencias.', pregunta: '¿Qué beneficios cubre la Ley del Seguro Social?' },
+      { id: 'reglamento_general_ley_seguro_social', titulo: 'Reglamento General de la Ley del Seguro Social', categoria: 'seguridad', tipo: 'Reglamento', desc: 'Reglamento general que desarrolla la Ley del Seguro Social.', pregunta: '¿Qué regula el reglamento general de la ley del seguro social?' },
+      { id: 'lopcymat_prevencion_condiciones_medio_ambiente', titulo: 'LOPCYMAT - Prevención y Condiciones de Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Seguridad, salud y condiciones en el ambiente de trabajo.', pregunta: '¿Qué obligaciones establece la LOPCYMAT sobre seguridad y salud laboral?' },
+      { id: 'providencia_inpsasel_comites_salud_laboral', titulo: 'Providencia INPSASEL - Comités de Salud Laboral', categoria: 'laboral', tipo: 'Providencia', desc: 'Normas sobre comités de seguridad y salud laboral.', pregunta: '¿Qué regula la providencia del INPSASEL sobre comités de salud laboral?' },
+      { id: 'ley_organica_educacion_titulos', titulo: 'Ley Orgánica de Educación (Títulos y Certificaciones)', categoria: 'administrativo', tipo: 'Ley Orgánica', desc: 'Disposiciones sobre educación y reconocimiento de títulos.', pregunta: '¿Qué establece la Ley Orgánica de Educación sobre títulos y certificaciones?' },
+      { id: 'ley_infogobierno_simplificacion_tramites', titulo: 'Ley de Infogobierno', categoria: 'administrativo', tipo: 'Ley', desc: 'Uso de tecnologías de información en el poder público y trámites electrónicos.', pregunta: '¿Qué plantea la Ley de Infogobierno sobre trámites electrónicos?' },
+      { id: 'ley_simplificacion_tramites_administrativos', titulo: 'Ley de Simplificación de Trámites Administrativos', categoria: 'administrativo', tipo: 'Decreto/Ley', desc: 'Simplificación y racionalización de trámites ante la administración pública.', pregunta: '¿Qué busca la ley de simplificación de trámites administrativos?' },
+      { id: 'decreto_4198_cestaticket_historico_derogado', titulo: 'Decreto N° 4.198 Cestaticket (Histórico)', categoria: 'laboral', tipo: 'Decreto', desc: 'Decreto histórico sobre cestaticket socialista (derogado).', pregunta: '¿Cuál fue el propósito del decreto de cestaticket socialista?' },
+      { id: 'gaceta_oficial_decreto_cestaticket', titulo: 'Gaceta Oficial - Decreto Cestaticket', categoria: 'laboral', tipo: 'Gaceta', desc: 'Publicación en gaceta oficial del decreto de cestaticket.', pregunta: '¿Qué dispuso la gaceta oficial sobre el decreto de cestaticket?' },
+      { id: 'anexo_acta_auditoria_nomina_p14', titulo: 'Anexo: Acta de Auditoría de Nómina', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia para auditoría de nómina (caso práctico).', pregunta: '¿Qué información contiene un acta de auditoría de nómina?' },
+      { id: 'anexo_recibo_pago_liquidacion_p07', titulo: 'Anexo: Recibo de Pago y Liquidación', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia de recibo de pago y liquidación (caso práctico).', pregunta: '¿Qué elementos debe tener un recibo de pago y liquidación?' }
+    ];
+
+    const corpusGrid = document.getElementById('corpusGrid');
+    const resultsList = document.getElementById('resultsList');
+    const statusLine = document.getElementById('statusLine');
+    const questionInput = document.getElementById('questionInput');
+    const askBtn = document.getElementById('askBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function renderCorpus(filter = 'all') {
+      const items = filter === 'all' ? CORPUS : CORPUS.filter(d => d.categoria === filter);
+      corpusGrid.innerHTML = items.map(doc => `
+        <article class="doc-card" data-id="${doc.id}" data-cat="${doc.categoria}">
+          <div class="doc-card-top">
+            <span class="doc-tag">${doc.tipo}</span>
+            <span class="doc-cat">${labelCat(doc.categoria)}</span>
+          </div>
+          <h3 class="doc-title">${doc.titulo}</h3>
+          <p class="doc-desc">${doc.desc}</p>
+          <button class="doc-ask" data-q="${escapeAttr(doc.pregunta)}" data-doc="${doc.id}">
+            Consultar sobre este documento
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </article>
+      `).join('');
+
+      corpusGrid.querySelectorAll('.doc-ask').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const q = btn.getAttribute('data-q');
+          const doc = btn.getAttribute('data-doc');
+          questionInput.value = q;
+          runConsult(q, doc);
+          document.getElementById('consultar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
     }
 
-    // Inicializar
-    document.addEventListener('DOMContentLoaded', () => {
-      // Efecto de entrada suave
-      const elements = document.querySelectorAll('.section');
-      elements.forEach((el, index) => {
-        el.style.transitionDelay = `${index * 0.1}s`;
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(20px)';
-      });
-      
-      setTimeout(() => {
-        elements.forEach(el => {
-          el.style.opacity = '1';
-          el.style.transform = 'translateY(0)';
+    function labelCat(cat) {
+      const map = { constitucional: 'Constitucional', laboral: 'Laboral', tributario: 'Tributario', seguridad: 'Seguridad social', administrativo: 'Administrativo' };
+      return map[cat] || cat;
+    }
+
+    function escapeAttr(s) {
+      return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    }
+
+    function escapeHtml(s) {
+      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function runConsult(question, docName = null) {
+      const q = (question || questionInput.value).trim();
+      if (!q) {
+        questionInput.focus();
+        return;
+      }
+      statusLine.innerHTML = '<span class="loading-dot"></span> Consultando el corpus legal...';
+      resultsList.innerHTML = '';
+      clearBtn.style.display = 'inline-flex';
+      askBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/legal/consult', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, doc_name: docName })
         });
-      }, 100);
+
+        if (!res.ok) throw new Error('Respuesta no válida del servidor');
+        const data = await res.json();
+        renderResults(q, data);
+      } catch (err) {
+        // Fallback local: show helpful local response based on corpus
+        renderLocalFallback(q, docName);
+      } finally {
+        askBtn.disabled = false;
+      }
+    }
+
+    function renderResults(question, data) {
+      statusLine.textContent = `Resultados para: "${question}"`;
+      let items = [];
+
+      if (data.resultados && data.resultados.length > 0) {
+        items = data.resultados.map(r => ({
+          titulo: r.titulo || r.documento,
+          contexto: r.contexto || '',
+          documento: r.documento
+        }));
+      } else if (data.resultado) {
+        const r = data.resultado;
+        if (r.highlightes && r.highlightes.length > 0) {
+          items = r.highlightes.map(h => ({
+            titulo: r.documento || 'Documento',
+            contexto: h.context,
+            documento: r.documento
+          }));
+        } else {
+          items = [{
+            titulo: r.documento || 'Documento consultado',
+            contexto: r.texto_disponible ? 'Documento encontrado en el corpus. Para una respuesta más precisa, ejecuta el backend local (python src/app.py) y formula una pregunta más específica.' : 'No se encontró texto indexado para esta consulta.',
+            documento: r.documento
+          }];
+        }
+      }
+
+      if (items.length === 0) {
+        renderLocalFallback(question, null);
+        return;
+      }
+
+      resultsList.innerHTML = items.map(item => `
+        <article class="result-card">
+          <div class="result-source">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>${escapeHtml(item.titulo || item.documento || 'Fuente normativa')}</span>
+          </div>
+          <p class="result-text">${escapeHtml(item.contexto)}</p>
+        </article>
+      `).join('');
+    }
+
+    function renderLocalFallback(question, docName) {
+      statusLine.innerHTML = 'Mostrando referencia local del corpus (para respuestas extractivas completas, ejecuta el backend con <code>python src/app.py</code>).';
+      // Find best matching docs by keyword
+      const q = question.toLowerCase();
+      const scored = CORPUS.map(doc => {
+        const hay = (doc.titulo + ' ' + doc.desc + ' ' + doc.pregunta + ' ' + doc.categoria).toLowerCase();
+        let score = 0;
+        q.split(/\s+/).forEach(w => { if (w.length > 3 && hay.includes(w)) score++; });
+        if (docName && doc.id === docName) score += 5;
+        return { doc, score };
+      }).sort((a,b) => b.score - a.score).filter(x => x.score > 0).slice(0, 3);
+
+      const picks = scored.length ? scored.map(s => s.doc) : (docName ? CORPUS.filter(d => d.id === docName) : CORPUS.slice(0,2));
+
+      resultsList.innerHTML = picks.map(doc => `
+        <article class="result-card">
+          <div class="result-source">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>${escapeHtml(doc.titulo)}</span>
+          </div>
+          <p class="result-text"><strong>Referencia sugerida:</strong> ${escapeHtml(doc.desc)}</p>
+          <p class="result-text muted">Pregunta guía: ${escapeHtml(doc.pregunta)}</p>
+          <div class="result-actions">
+            <button class="btn-ghost small" onclick="questionInput.value='${escapeAttr(doc.pregunta)}'; runConsult('${escapeAttr(doc.pregunta)}','${doc.id}')">Usar esta pregunta</button>
+          </div>
+        </article>
+      `).join('') || '<p class="muted">No se encontraron documentos relacionados. Prueba con otra pregunta.</p>';
+    }
+
+    // Events
+    askBtn.addEventListener('click', () => runConsult());
+    questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConsult(); });
+    clearBtn.addEventListener('click', () => {
+      questionInput.value = '';
+      resultsList.innerHTML = '';
+      statusLine.textContent = 'Escribe una pregunta arriba para consultar el corpus legal.';
+      clearBtn.style.display = 'none';
     });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const q = chip.getAttribute('data-q');
+        questionInput.value = q;
+        runConsult(q);
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCorpus(btn.getAttribute('data-filter'));
+      });
+    });
+
+    // Init
+    renderCorpus('all');
   </script>
 </body>
 </html>
