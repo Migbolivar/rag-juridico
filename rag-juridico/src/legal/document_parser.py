@@ -145,31 +145,43 @@ class LegalDocumentRegistry:
         """Obtiene títulos o nombres descriptivos de todos los documentos."""
         titles = {}
         for name in self.documents.keys():
-            # Mapeo de nombres a descripciones más legibles
+            # Mapeo de nombres reales de archivos a descripciones más legibles
             mapping = {
-                "lottt": "Ley Orgánica del Trabajo, los Trabajadores y las Trabajadoras (LOTTT)",
-                "crbv": "Constitución de la República Bolivariana de Venezuela (CRBV)",
-                "lopcymat": "Ley Orgánica de Prevención, Condiciones y Medio Ambiente de Trabajo (LOPCYMAT)",
-                "cot": "Código Orgánico Tributario (COT)",
-                "ley_educacion": "Ley Orgánica de Educación (Títulos y Certificaciones)",
-                "ley_simplificacion": "Decreto de Simplificación de Trámites Administrativos",
-                "ley_infogobierno": "Ley de Infogobierno (Interoperabilidad y Trámites Electrónicos)",
-                "decreto_cestaticket_4810": "Decreto N° 4.810 (Cestaticket Socialista)",
-                "decreto_inamovilidad": "Decreto N° 4.414 (Inamovilidad Laboral)",
-                "ley_seguro_social": "Ley del Seguro Social (IVSS)",
-                "reglamento_seguro_social": "Reglamento General de la Ley del Seguro Social",
-                "reglamento_lottt": "Reglamento Parcial de LOTTT (Tiempo de Trabajo)",
-                "loptt": "Ley Orgánica de Prevención, Condiciones y Medio Ambiente de Trabajo",
-                "codigo_organico": "Código Orgánico del Trabajo",
-                "constitucion": "Constitución de la República Bolivariana de Venezuela",
+                "anexo_acta_auditoria_nomina_p14": "Acta de Auditoría de Nómina",
+                "anexo_recibo_pago_liquidacion_p07": "Recibo de Pago y Liquidación",
+                "codigo_organico_tributario": "Código Orgánico Tributario (COT)",
+                "constitucion_republica_bolivariana_venezuela": "Constitución de la República Bolivariana de Venezuela (CRBV)",
+                "decreto_4198_cestaticket_historico_derogado": "Decreto N° 4.810 Cestaticket Socialista (Histórico)",
+                "decreto_inamovilidad_laboral": "Decreto N° 4.414 (Inamovilidad Laboral)",
+                "gaceta_oficial_decreto_cestaticket": "Gaceta Oficial Decreto Cestaticket",
+                "ley_infogobierno_simplificacion_tramites": "Ley de Infogobierno (Simplificación de Trámites)",
+                "ley_organica_educacion_titulos": "Ley Orgánica de Educación (Títulos y Certificaciones)",
+                "ley_organica_procesal_del_trabajo": "Ley Orgánica Procesal del Trabajo",
+                "ley_seguro_social_ivss": "Ley del Seguro Social (IVSS)",
+                "ley_simplificacion_tramites_administrativos": "Decreto de Simplificación de Trámites Administrativos",
+                "lopcymat_prevencion_condiciones_medio_ambiente": "LOPCYMAT (Prevención y Condiciones de Trabajo)",
+                "lottt_ley_organica_del_trabajo": "Ley Orgánica del Trabajo, los Trabajadores y las Trabajadoras (LOTTT)",
+                "providencia_inpsasel_comites_salud_laboral": "Provisión ISSAEL (Comités de Salud Laboral)",
+                "reglamento_general_ley_seguro_social": "Reglamento General de la Ley del Seguro Social",
+                "reglamento_parcial_lottt_tiempo_trabajo": "Reglamento Parcial LOTTT (Tiempo de Trabajo)",
             }
-            # Buscar coincidencia parcial
-            key_lower = name.lower()
+            # Buscar coincidencia exacta o parcial por palabras clave
+            name_lower = name.lower()
+            matched = False
             for key, title in mapping.items():
-                if key in key_lower or key_lower.startswith(key):
+                # Coincidencia exacta del key en el name
+                if key in name_lower:
                     titles[name] = title
+                    matched = True
                     break
-            else:
+                # Coincidencia por substring importante
+                for mapping_key in ["lottt", "crbv", "codigo_organico", "constitucion", "ley_seguro", "lopcymat"]:
+                    if mapping_key in key and mapping_key in name_lower.split("_")[0]:
+                        titles[name] = title
+                        matched = True
+                        break
+            if not matched:
+                # Fallback: nombre descriptivo
                 titles[name] = name.replace("_", " ").title()
         return titles
     
@@ -180,8 +192,8 @@ class LegalDocumentRegistry:
             keywords = parser.detect_keywords([keyword])
             if keywords.get(keyword, 0) >= min_occurrences:
                 text = parser.extract_text()
-                # Encontrar ocurrencias
-                pattern = re.escape(keyword, re.IGNORECASE)
+                # Encontrar ocurrencias (usando re.escape sin el segundo argumento)
+                pattern = re.escape(keyword)
                 matches = list(re.finditer(pattern, text, re.IGNORECASE))
                 occurrences = []
                 for m in matches[:3]:  # Máximo 3 por documento

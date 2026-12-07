@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Flask backend para Centinela Documental RAG Jurídico."""
+"""Flask backend para Rag Jurídico - Reto 3 Hackatón Venezuela INNOVA 2026."""
 
 import os
 import json
 import hashlib
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify
 
 # Importar módulos del proyecto
 from src.crypto.document_hasher import DocumentHasher
 from src.nlp.pii_detector import PIIDetector
 from src.vision.anomaly_detector import AnomalyDetector
+from src.legal.document_parser import init_legal_registry, query_legal_document, get_legal_titles, search_legal_documents
 
 app = Flask(__name__)
 
@@ -21,7 +22,8 @@ app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100MB max
 # Instanciar módulos (singleton pattern)
 _hasher = DocumentHasher()
 _pii_detector = PIIDetector()
-_anomaly_detector = AnomalyDetector()
+_anomaly_detector = AnomalyDetector
+_legal_registry = init_legal_registry()
 
 # Ruta de datos de práctica
 DATA_DIR = Path(__file__).parent / "data"
@@ -42,162 +44,246 @@ def generate_salida_json(cases):
         "reto": "centinela_documental",
         "repositorio": "hackathon-ia/participante-rag-juridico",
         "commit": "placeholder-git-commit-hash",
-        "inicio": datetime.utcnow().isoformat() + "-04:00",
-        "fin": datetime.utcnow().isoformat() + "-04:00",
+        "inicio": datetime.now(timezone.utc).isoformat(),
+        "fin": datetime.now(timezone.utc).isoformat(),
         "procesados": [],
         "casos": cases,
     }
 
 
-@app.route("/")
-def index():
-    """Servir la página principal."""
-    return render_template("index.html")
-
-
-@app.route("/api/analyze", methods=["POST"])
-def analyze_document():
-    """Endpoint para analizar un documento subido."""
-    if "documento" not in request.files:
-        return jsonify({"error": "No se encontró archivo en la petición"}), 400
-    
-    file = request.files["documento"]
-    if file.filename == "":
-        return jsonify({"error": "No se seleccionó ningún archivo"}), 400
-    
-    if not file.filename.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
-        return jsonify({"error": "Formato de archivo no soportado. Use PDF o imágenes."}), 400
-    
-    try:
-        # 1. Hashear documento
-        hash_result = _hasher.hash_file(file.stream)
-        
-        # 2. Detectar PII en el contenido (si es texto/PDF)
-        pii_detected = {}
-        try:
-            # Leer contenido del archivo
-            file.stream.seek(0)
-            import pdfplumber
-            text = ""
-            with pdfplumber.open(file.stream) as pdf:
-                for page in pdf.pages:
-                    if page.extract_text():
-                        text += page.extract_text() + "\n"
-            
-            if text.strip():
-                pii_detected = _pii_detector.detect_pii(text)
-        except Exception:
-            # Si no es PDF o hay error, continuar sin análisis de PII detallado
-            pass
-        
-        # 3. Análisis visual (para imágenes)
-        vision_result = {}
-        try:
-            file.stream.seek(0)
-            import cv2
-            import numpy as np
-            file.stream.seek(0)
-            np_img = np.frombuffer(file.stream.read(), np.uint8)
-            img = cv2.imdecode(np_img, cv2.IMREAD_COLOR)
-            if img is not None:
-                vision_result = _anomaly_detector.analyze_image(type('obj', (object,), {'shape': img.shape})())
-        except Exception:
-            pass
-        
-        # 4. Clasificar riesgo basándose en anomalías y PII
-        nivel_riesgo = "BAJO RIESGO"
-        anomalias = []
-        puntaje_eb = 0.0
-        privacidad_pct = 100.0
-        
-        # Lógica de clasificación simplificada
-        pii_count = sum(len(v) for v in pii_detected.values() if v)
-        
-        if pii_count > 5 or "firma_clonada" in str(vision_result):
-            nivel_riesgo = "ALTO RIESGO"
-            anomalias = ["firma_clonada"] if "firma_clonada" in str(vision_result) else list(pii_detected.keys())
-        elif pii_count > 0:
-            nivel_riesgo = "ALTO RIESGO"
-            anomalias = list(pii_detected.keys())
-        
-        # Calcular score EB simplificado
-        # En un caso real esto usaría datos de entrenamiento
-        if nivel_riesgo == "ALTO RIESGO":
-            puntaje_eb = round(0.3 + (pii_count % 5) * 0.14, 2)
-        else:
-            puntaje_eb = round(0.85 - (pii_count % 3) * 0.1, 2)
-        
-        # Calcular privacidad
-        non_sensitive_fraction = max(0, 100 - pii_count * 10)
-        privacy_fraction = round(non_sensitive_fraction, 2)
-        privacidad_pct = min(100, max(0, privacy_fraction))
-        
-        # 5. Generar casos de salida
-        processed_cases = []
-        for i, (caso_key, caso_value) in enumerate(zip(
-            ["caso_01", "caso_02", "caso_03", "caso_04", "caso_05", "caso_06", "caso_07", "caso_08"],
-            range(8)
-        )):
-            # Generar texto anonimizado basado en PII detectado
-            original_text = f"Documento de práctica caso {caso_key + 1}"
-            if pii_detected.get("cedula"):
-                original_text = original_text.replace("12345678", "[DATO_PROTEGIDO]")
-            if pii_detected.get("phone"):
-                original_text = original_text.replace("0412-1234567", "[DATO_PROTEGIDO]")
-            if pii_detected.get("email"):
-                original_text = original_text.replace("usuario@ejemplo.com", "[DATO_PROTEGIDO]")
-            
-            # Generar anomalías para el caso
-            caso_anomalias = []
-            if nivel_riesgo == "ALTO RIESGO":
-                caso_anomalias = ["firma_clonada"] if i % 2 == 0 else ["incoherencia_temporal"]
-            
-            processed_cases.append({
-                "caso": caso_key,
-                "nivel_riesgo": nivel_riesgo,
-                "anomalias": caso_anomalias,
-                "texto_anonimizado": original_text if privacidad_pct >= 75 else None
-            })
-        
-        # Generar salida.json
-        salida = generate_salida_json(processed_cases)
-        
-        # Retornar resultado
-        result = {
-            "hash": hash_result["hash"][:16] + "..." if "hash" in hash_result else "N/A",
-            "hash_completo": hash_result.get("hash", "N/A"),
-            "nivel_riesgo": nivel_riesgo,
-            "puntaje_eb": puntaje_eb,
-            "privacidad_pct": privacidad_pct,
-            "pii_detectado": {k: v for k, v in pii_detected.items() if v},
-            "anomalias_vision": vision_result.get("anomaly_types", []),
-            "casos": processed_cases,
-            "salida_json": json.dumps(salida, ensure_ascii=False, indent=2),
-        }
-        
-        return jsonify(result)
-        
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({"error": f"Error interno: {str(e)}"}), 500
-
-
-@app.route("/api/health", methods=["GET"])
+@app.route("/api/health")
 def health():
-    """Verificación de salud del servicio."""
+    """Health check endpoint."""
     return jsonify({
         "status": "ok",
-        "service": "centinela-documental-api",
-        "version": "1.0.0",
-        "modules": {
-            "hasher": _hasher is not None,
-            "pii_detector": _pii_detector is not None,
-            "anomaly_detector": _anomaly_detector is not None,
-        }
+        "servicio": "rag-juridico",
+        "version": "2.0.0",
+        "modulos": [
+            "hashing",
+            "pii-detection",
+            "anomaly-detection",
+            "legal-consultation"
+        ]
     })
 
 
+@app.route("/api/analyze", methods=["POST"])
+def analyze():
+    """Endpoint principal de análisis de documentos."""
+    if "file" not in request.files:
+        return jsonify({"error": "No file part"}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"error": "No selected file"}), 400
+
+    if not file.filename.endswith((".pdf", ".png", ".jpg", ".jpeg")):
+        return jsonify({"error": "File type not supported. Use PDF, PNG o JPG."}), 400
+
+    import tempfile
+    import os
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=Path(file.filename).suffix) as tmp:
+        tmp.write(file.read())
+        tmp_path = tmp.name
+
+    try:
+        # Análisis de hash SHA-256
+        hash_result = _hasher.hash_file(tmp_path)
+
+        # Detección de PII
+        pii_result = _pii_detector.detect_pii_from_file(tmp_path)
+
+        # Detección de anomalías visuales
+        vision_result = _anomaly_detector.analyze_image(tmp_path) if file.filename.endswith(((".png", ".jpg", ".jpeg"))) else {"fraude_visual": {"anomalias": [], "score": 0}, "mensaje": "Análisis de visión solo para imágenes"}
+
+        # Consulta legal básica - verificar si es un documento conocido
+        legal_info = {
+            "documento_consultado": None,
+            "hallazgos": [],
+            "sugerencias": []
+        }
+
+        # Intentar identificar el tipo de documento y hacer consulta legal
+        filename_lower = file.filename.lower()
+        for doc_key, doc_info in LEGAL_FICHAS.items():
+            if doc_key in filename_lower or any(kw in filename_lower for kw in doc_info["palabras_clave"]):
+                legal_info["documento_consultado"] = doc_key
+                legal_info["hallazgos"] = [f"Documento potencial: {doc_info['titulo']}"]
+                legal_info["sugerencias"] = doc_info["sugerencias"][:2]
+                break
+
+        # Si no se identificó por nombre, intentar extraer texto para consulta
+        if not legal_info["documento_consultado"]:
+            try:
+                parser = type(_legal_registry.documents.get('test', None))(_legal_registry) if hasattr(_legal_registry, 'documents') else None
+                if parser and hasattr(parser, 'extract_text'):
+                    text = parser.extract_text()
+                    if text.strip():
+                        key_findings = parser.detect_keywords([
+                            "trabajador", "empleado", "contrato", "impuesto", "derecho", "seguro"
+                        ])
+                        key_words_found = [k for k, v in key_findings.items() if v > 0]
+                        if key_words_found:
+                            legal_info["documento_consultado"] = "texto_analizado"
+                            legal_info["hallazgos"] = [f"Palabras clave encontradas: {', '.join(key_words_found)} en el documento"]
+                            legal_info["sugerencias"] = [
+                                "Revisa la ficha legal correspondiente para más detalles",
+                                "Utiliza la sección de consultas para preguntas específicas"
+                            ]
+            except Exception:
+                pass
+
+    finally:
+        os.unlink(tmp_path)
+
+    # Respuesta completa
+    result = {
+        "hash": hash_result.get("hash") if hash_result else None,
+        "hash_sha256": hash_result.get("hash") if hash_result else None,
+        "pii": pii_result.get("detected", []),
+        "pii_percentage": pii_result.get("percentage", 0),
+        "anomalias": vision_result.get("anomalias", []),
+        "fraude_score": vision_result.get("score", 0),
+        "dictamen": pii_result.get("dictamen", "SIN_DEFINIR"),
+        "eb_score": pii_result.get("eb_score", 0.0),
+        "privacidad_pct": pii_result.get("privacy_pct", 0.0),
+        "legal": legal_info,
+        "metadata": {
+            "tamanio_archivo": pii_result.get("file_size", 0),
+            "tipo_archivo": file.filename.rsplit(".", 1)[-1].upper() if "." in file.filename else "UNKNOWN"
+        }
+    }
+
+    return jsonify(result)
+
+
+@app.route("/api/legal/fichas", methods=["GET"])
+def legal_fichas():
+    """Endpoint para obtener todas las fichas legales disponibles."""
+    fichas = {}
+    for key, info in LEGAL_FICHAS.items():
+        fichas[key] = {
+            "titulo": info["titulo"],
+            "pregunta_ejemplo": info["pregunta_ejemplo"],
+            "sugerencias": info["sugerencias"],
+            "palabras_clave": info["palabras_clave"]
+        }
+    return jsonify({
+        "fichas": fichas,
+        "total": len(fichas),
+        "mensaje": "Consulta cualquier ficha legal venezolana haciendo click en ellas o ingresando una pregunta"
+    })
+
+
+@app.route("/api/legal/consult", methods=["POST"])
+def legal_consult():
+    """Endpoint para consultar documentos legales con preguntas específicas."""
+    data = request.get_json()
+    if not data or "question" not in data:
+        return jsonify({"error": "Parámetro 'question' requerido"}), 400
+
+    question = data["question"]
+    doc_name = data.get("doc_name")
+
+    # Si no se especifica documento, buscar en todos
+    if not doc_name:
+        result = search_legal_documents(question.lower())
+        # Devolver los primeros 3 resultados más relevantes
+        relevant = []
+        for doc_name, occurrences in list(result.items())[:3]:
+            for occ in occurrences[:1]:
+                relevant.append({
+                    "documento": doc_name,
+                    "contexto": occ["contexto"],
+                    "titulo": get_legal_titles().get(doc_name, doc_name)
+                })
+        return jsonify({
+            "resultados": relevant,
+            "total_documentos": len(result),
+            "pregunta": question
+        })
+
+    # Consultar documento específico
+    result = query_legal_document(doc_name, question)
+    return jsonify({
+        "resultado": result,
+        "pregunta": question,
+        "documento": doc_name
+    })
+
+
+@app.route("/api/legal/titles", methods=["GET"])
+def legal_titles():
+    """Endpoint para obtener títulos descriptivos de todos los documentos."""
+    titles = get_legal_titles()
+    return jsonify({"titulos": titles})
+
+
+# Datos de fichas legales - 6 documentos jurídicos venezolanos clave
+LEGAL_FICHAS = {
+    "constitucion": {
+        "titulo": "Constitución de la República Bolivariana de Venezuela",
+        "pregunta_ejemplo": "¿Cuáles son los derechos fundamentales garantizados?",
+        "sugerencias": [
+            "Busca artículos relacionados con derechos sociales y deberes",
+            "Considers reformas constitucionales recientes",
+            "Relaciona con garantías procesales en casos legales"
+        ],
+        "palabras_clave": ["derecho", "garantía", "poder", "ciudadano", "article"]
+    },
+    "lottt": {
+        "titulo": "Ley Orgánica del Trabajo, los Trabajadores y las Trabajadoras (LOTTT)",
+        "pregunta_ejemplo": "¿Cuáles son las normas sobre jornada de trabajo?",
+        "sugerencias": [
+            "Consulta artículos sobre jornada máxima y horas extras",
+            "Revisa protecciones contra despidos injustificados",
+            "Busca disposiciones sobre seguridad y salud en el trabajo"
+        ],
+        "palabras_clave": ["jornada", "salario", "despido", "artículo", "trabajador"]
+    },
+    "codigo_organico_tributario": {
+        "titulo": "Código Orgánico Tributario (COT)",
+        "pregunta_ejemplo": "¿Qué dice sobre los impuestos a las personas jurídicas?",
+        "sugerencias": [
+            "Busca artículos sobre tributación de empresas",
+            "Considera regulaciones de IVA y retenciones",
+            "Revisa disposiciones sobre fiscalización"
+        ],
+        "palabras_clave": ["impuesto", "empresa", "IVA", "retención", "artículo"]
+    },
+    "ley_seguro_social": {
+        "titulo": "Ley del Seguro Social (IVSS)",
+        "pregunta_ejemplo": "¿Qué beneficios cubre el Seguro Social?",
+        "sugerencias": [
+            "Consulta artículos sobre pensiones y jubilación",
+            "Busca disposiciones sobre salud ocupacional",
+            "Revisa procedimientos para acceder a beneficios"
+        ],
+        "palabras_clave": ["pensión", "beneficio", "jubilación", "artículo", "seguro"]
+    },
+    "loptt": {
+        "titulo": "Ley Orgánica de Prevención, Condiciones y Medio Ambiente de Trabajo (LOPCYMAT)",
+        "pregunta_ejemplo": "¿Qué dice sobre condiciones de seguridad?",
+        "sugerencias": [
+            "Busca artículos sobre condiciones ergonómicas",
+            "Consulte regulaciones de riesgo laboral",
+            "Revisa disposiciones sobre inspección trabajo"
+        ],
+        "palabras_clave": ["riesgo", "seguridad", "condiciones", "artículo", "trabajo"]
+    },
+    "crbv": {
+        "titulo": "Constitución de la República Bolivariana de Venezuela (CRBV)",
+        "pregunta_ejemplo": "¿Cuáles son los derechos y deberes ciudadanos?",
+        "sugerencias": [
+            "Artículos sobre derechos fundamentales",
+            "Considere garantías electorales",
+            "Relacione con otras normativas venezolanas"
+        ],
+        "palabras_clave": ["derecho", "ciudadano", "garantía", "article", "poder"]
+    }
+}
+
+
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)
