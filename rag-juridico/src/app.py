@@ -179,37 +179,44 @@ def legal_fichas():
 @app.route("/api/legal/consult", methods=["POST"])
 def legal_consult():
     """Endpoint para consultar documentos legales con preguntas específicas."""
-    data = request.get_json()
-    if not data or "question" not in data:
+    data = request.get_json(silent=True) or {}
+    question = (data.get("question") or "").strip()
+    if not question:
         return jsonify({"error": "Parámetro 'question' requerido"}), 400
 
-    question = data["question"]
-    doc_name = data.get("doc_name")
+    doc_name = (data.get("doc_name") or "").strip() or None
 
     # Si no se especifica documento, buscar en todos
     if not doc_name:
         result = search_legal_documents(question.lower())
-        # Devolver los primeros 3 resultados más relevantes
         relevant = []
-        for doc_name, occurrences in list(result.items())[:3]:
+        for name, occurrences in list(result.items())[:3]:
             for occ in occurrences[:1]:
                 relevant.append({
-                    "documento": doc_name,
+                    "documento": name,
                     "contexto": occ["contexto"],
-                    "titulo": get_legal_titles().get(doc_name, doc_name)
+                    "titulo": get_legal_titles().get(name, name)
                 })
-        return jsonify({
+        response = {
             "resultados": relevant,
             "total_documentos": len(result),
-            "pregunta": question
-        })
+            "pregunta": question,
+            "en_corpus": len(relevant) > 0,
+        }
+        if not relevant:
+            response["mensaje"] = (
+                "No se encontró evidencia en el corpus cargado para esta consulta. "
+                "Este RAG responde solo con base en sus 17 documentos; verifica fuentes oficiales si el tema está fuera del corpus."
+            )
+        return jsonify(response)
 
     # Consultar documento específico
     result = query_legal_document(doc_name, question)
     return jsonify({
         "resultado": result,
         "pregunta": question,
-        "documento": doc_name
+        "documento": doc_name,
+        "en_corpus": bool(result.get("highlightes")),
     })
 
 
