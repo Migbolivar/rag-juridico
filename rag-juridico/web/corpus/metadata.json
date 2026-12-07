@@ -1,0 +1,189 @@
+{
+  "anexo_acta_auditoria_nomina_p14": {
+    "id": "anexo_acta_auditoria_nomina_p14",
+    "chunks": 2,
+    "text_len": 415,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "anexo_recibo_pago_liquidacion_p07": {
+    "id": "anexo_recibo_pago_liquidacion_p07",
+    "chunks": 2,
+    "text_len": 462,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "codigo_organico_tributario": {
+    "id": "codigo_organico_tributario",
+    "chunks": 250,
+    "text_len": 193736,
+    "tiene_texto": true,
+    "articulos": 297,
+    "titulos": 7,
+    "capitulos": 9,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 297 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "constitucion_republica_bolivariana_venezuela": {
+    "id": "constitucion_republica_bolivariana_venezuela",
+    "chunks": 250,
+    "text_len": 195807,
+    "tiene_texto": true,
+    "articulos": 350,
+    "titulos": 9,
+    "capitulos": 33,
+    "fuente_conteo": "curado_manual",
+    "nota": "CRBV (1999). Incluye disposiciones transitorias, derogatoria y final."
+  },
+  "decreto_4198_cestaticket_historico_derogado": {
+    "id": "decreto_4198_cestaticket_historico_derogado",
+    "chunks": 3,
+    "text_len": 2113,
+    "tiene_texto": true,
+    "articulos": 7,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 7 artículos en el texto extraído del corpus (documento corto)."
+  },
+  "decreto_inamovilidad_laboral": {
+    "id": "decreto_inamovilidad_laboral",
+    "chunks": 3,
+    "text_len": 839,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "gaceta_oficial_decreto_cestaticket": {
+    "id": "gaceta_oficial_decreto_cestaticket",
+    "chunks": 2,
+    "text_len": 373,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "ley_infogobierno_simplificacion_tramites": {
+    "id": "ley_infogobierno_simplificacion_tramites",
+    "chunks": 15,
+    "text_len": 10871,
+    "tiene_texto": true,
+    "articulos": 29,
+    "titulos": 3,
+    "capitulos": null,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 29 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "ley_organica_educacion_titulos": {
+    "id": "ley_organica_educacion_titulos",
+    "chunks": 10,
+    "text_len": 7819,
+    "tiene_texto": true,
+    "articulos": 17,
+    "titulos": null,
+    "capitulos": 3,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 17 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "ley_organica_procesal_del_trabajo": {
+    "id": "ley_organica_procesal_del_trabajo",
+    "chunks": 3,
+    "text_len": 586,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "ley_seguro_social_ivss": {
+    "id": "ley_seguro_social_ivss",
+    "chunks": 3,
+    "text_len": 746,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "ley_simplificacion_tramites_administrativos": {
+    "id": "ley_simplificacion_tramites_administrativos",
+    "chunks": 23,
+    "text_len": 16848,
+    "tiene_texto": true,
+    "articulos": 45,
+    "titulos": 4,
+    "capitulos": null,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 45 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "lopcymat_prevencion_condiciones_medio_ambiente": {
+    "id": "lopcymat_prevencion_condiciones_medio_ambiente",
+    "chunks": 241,
+    "text_len": 180693,
+    "tiene_texto": true,
+    "articulos": 138,
+    "titulos": 9,
+    "capitulos": 5,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 138 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "lottt_ley_organica_del_trabajo": {
+    "id": "lottt_ley_organica_del_trabajo",
+    "chunks": 250,
+    "text_len": 189615,
+    "tiene_texto": true,
+    "articulos": 259,
+    "titulos": 10,
+    "capitulos": 7,
+    "fuente_conteo": "extraido_del_corpus",
+    "nota": "Se detectaron 259 artículos únicos (menciones \"Artículo N\") en el texto extraído del corpus. El documento completo puede contener más; verifica en la fuente oficial."
+  },
+  "providencia_inpsasel_comites_salud_laboral": {
+    "id": "providencia_inpsasel_comites_salud_laboral",
+    "chunks": 3,
+    "text_len": 644,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "reglamento_general_ley_seguro_social": {
+    "id": "reglamento_general_ley_seguro_social",
+    "chunks": 3,
+    "text_len": 589,
+    "tiene_texto": true,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "No se detectó una estructura de artículos numerados de forma confiable en el texto extraído."
+  },
+  "reglamento_parcial_lottt_tiempo_trabajo": {
+    "id": "reglamento_parcial_lottt_tiempo_trabajo",
+    "chunks": 0,
+    "text_len": 0,
+    "tiene_texto": false,
+    "articulos": null,
+    "titulos": null,
+    "capitulos": null,
+    "fuente_conteo": "no_disponible",
+    "nota": "Documento en el corpus pero sin texto extraíble/insuficiente para conteo automático (posible PDF escaneado)."
+  }
+}

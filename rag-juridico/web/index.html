@@ -185,47 +185,33 @@
   <script>
     // Corpus normativo (17 documentos)
     const CORPUS = [
-      { id: 'constitucion_republica_bolivariana_venezuela', titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)', categoria: 'constitucional', tipo: 'Constitución', desc: 'Carta magna. Derechos fundamentales, organización del Estado y garantías constitucionales.', pregunta: '¿Cuáles son los derechos fundamentales garantizados por la Constitución?' },
-      { id: 'lottt_ley_organica_del_trabajo', titulo: 'Ley Orgánica del Trabajo (LOTTT)', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Régimen laboral: jornada, salarios, prestaciones, despido y derechos de trabajadores.', pregunta: '¿Qué establece la LOTTT sobre la jornada de trabajo y las horas extras?' },
-      { id: 'reglamento_parcial_lottt_tiempo_trabajo', titulo: 'Reglamento Parcial LOTTT (Tiempo de Trabajo)', categoria: 'laboral', tipo: 'Reglamento', desc: 'Desarrollo reglamentario sobre tiempo de trabajo y jornada laboral.', pregunta: '¿Cómo regula el reglamento parcial de la LOTTT el tiempo de trabajo?' },
-      { id: 'ley_organica_procesal_del_trabajo', titulo: 'Ley Orgánica Procesal del Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Procedimientos judiciales en materia laboral y tutela de derechos.', pregunta: '¿Cómo funciona el procedimiento laboral según la ley procesal del trabajo?' },
-      { id: 'decreto_inamovilidad_laboral', titulo: 'Decreto de Inamovilidad Laboral', categoria: 'laboral', tipo: 'Decreto', desc: 'Protección especial de estabilidad laboral vigente.', pregunta: '¿Qué establece el decreto de inamovilidad laboral?' },
-      { id: 'codigo_organico_tributario', titulo: 'Código Orgánico Tributario (COT)', categoria: 'tributario', tipo: 'Código', desc: 'Normas sobre tributos, obligaciones fiscales, sanciones y procedimientos.', pregunta: '¿Qué establece el Código Orgánico Tributario sobre las obligaciones de los contribuyentes?' },
-      { id: 'ley_seguro_social_ivss', titulo: 'Ley del Seguro Social (IVSS)', categoria: 'seguridad', tipo: 'Ley', desc: 'Cobertura del seguro social: salud, pensiones y contingencias.', pregunta: '¿Qué beneficios cubre la Ley del Seguro Social?' },
-      { id: 'reglamento_general_ley_seguro_social', titulo: 'Reglamento General de la Ley del Seguro Social', categoria: 'seguridad', tipo: 'Reglamento', desc: 'Reglamento general que desarrolla la Ley del Seguro Social.', pregunta: '¿Qué regula el reglamento general de la ley del seguro social?' },
-      { id: 'lopcymat_prevencion_condiciones_medio_ambiente', titulo: 'LOPCYMAT - Prevención y Condiciones de Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Seguridad, salud y condiciones en el ambiente de trabajo.', pregunta: '¿Qué obligaciones establece la LOPCYMAT sobre seguridad y salud laboral?' },
-      { id: 'providencia_inpsasel_comites_salud_laboral', titulo: 'Providencia INPSASEL - Comités de Salud Laboral', categoria: 'laboral', tipo: 'Providencia', desc: 'Normas sobre comités de seguridad y salud laboral.', pregunta: '¿Qué regula la providencia del INPSASEL sobre comités de salud laboral?' },
-      { id: 'ley_organica_educacion_titulos', titulo: 'Ley Orgánica de Educación (Títulos y Certificaciones)', categoria: 'administrativo', tipo: 'Ley Orgánica', desc: 'Disposiciones sobre educación y reconocimiento de títulos.', pregunta: '¿Qué establece la Ley Orgánica de Educación sobre títulos y certificaciones?' },
-      { id: 'ley_infogobierno_simplificacion_tramites', titulo: 'Ley de Infogobierno', categoria: 'administrativo', tipo: 'Ley', desc: 'Uso de tecnologías de información en el poder público y trámites electrónicos.', pregunta: '¿Qué plantea la Ley de Infogobierno sobre trámites electrónicos?' },
-      { id: 'ley_simplificacion_tramites_administrativos', titulo: 'Ley de Simplificación de Trámites Administrativos', categoria: 'administrativo', tipo: 'Decreto/Ley', desc: 'Simplificación y racionalización de trámites ante la administración pública.', pregunta: '¿Qué busca la ley de simplificación de trámites administrativos?' },
-      { id: 'decreto_4198_cestaticket_historico_derogado', titulo: 'Decreto N° 4.198 Cestaticket (Histórico)', categoria: 'laboral', tipo: 'Decreto', desc: 'Decreto histórico sobre cestaticket socialista (derogado).', pregunta: '¿Cuál fue el propósito del decreto de cestaticket socialista?' },
-      { id: 'gaceta_oficial_decreto_cestaticket', titulo: 'Gaceta Oficial - Decreto Cestaticket', categoria: 'laboral', tipo: 'Gaceta', desc: 'Publicación en gaceta oficial del decreto de cestaticket.', pregunta: '¿Qué dispuso la gaceta oficial sobre el decreto de cestaticket?' },
-      { id: 'anexo_acta_auditoria_nomina_p14', titulo: 'Anexo: Acta de Auditoría de Nómina', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia para auditoría de nómina (caso práctico).', pregunta: '¿Qué información contiene un acta de auditoría de nómina?' },
-      { id: 'anexo_recibo_pago_liquidacion_p07', titulo: 'Anexo: Recibo de Pago y Liquidación', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia de recibo de pago y liquidación (caso práctico).', pregunta: '¿Qué elementos debe tener un recibo de pago y liquidación?' }
+      { id: 'constitucion_republica_bolivariana_venezuela', titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)', categoria: 'constitucional', tipo: 'Constitución', desc: 'Carta magna. Derechos fundamentales, organización del Estado y garantías constitucionales.', pregunta: '¿Cuáles son los derechos fundamentales garantizados por la Constitución?', aliases: ['constitucion','crbv','carta magna'] },
+      { id: 'lottt_ley_organica_del_trabajo', titulo: 'Ley Orgánica del Trabajo (LOTTT)', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Régimen laboral: jornada, salarios, prestaciones, despido y derechos de trabajadores.', pregunta: '¿Qué establece la LOTTT sobre la jornada de trabajo y las horas extras?', aliases: ['lottt','ley organica del trabajo','trabajo trabajadores trabajadoras'] },
+      { id: 'reglamento_parcial_lottt_tiempo_trabajo', titulo: 'Reglamento Parcial LOTTT (Tiempo de Trabajo)', categoria: 'laboral', tipo: 'Reglamento', desc: 'Desarrollo reglamentario sobre tiempo de trabajo y jornada laboral.', pregunta: '¿Cómo regula el reglamento parcial de la LOTTT el tiempo de trabajo?', aliases: ['reglamento parcial lottt','tiempo de trabajo','reglamento lottt'] },
+      { id: 'ley_organica_procesal_del_trabajo', titulo: 'Ley Orgánica Procesal del Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Procedimientos judiciales en materia laboral y tutela de derechos.', pregunta: '¿Cómo funciona el procedimiento laboral según la ley procesal del trabajo?', aliases: ['ley procesal del trabajo','loptra','procesal laboral'] },
+      { id: 'decreto_inamovilidad_laboral', titulo: 'Decreto de Inamovilidad Laboral', categoria: 'laboral', tipo: 'Decreto', desc: 'Protección especial de estabilidad laboral vigente.', pregunta: '¿Qué establece el decreto de inamovilidad laboral?', aliases: ['inamovilidad laboral','decreto inamovilidad'] },
+      { id: 'codigo_organico_tributario', titulo: 'Código Orgánico Tributario (COT)', categoria: 'tributario', tipo: 'Código', desc: 'Normas sobre tributos, obligaciones fiscales, sanciones y procedimientos.', pregunta: '¿Qué establece el Código Orgánico Tributario sobre las obligaciones de los contribuyentes?', aliases: ['codigo organico tributario','cot','tributario','impuestos'] },
+      { id: 'ley_seguro_social_ivss', titulo: 'Ley del Seguro Social (IVSS)', categoria: 'seguridad', tipo: 'Ley', desc: 'Cobertura del seguro social: salud, pensiones y contingencias.', pregunta: '¿Qué beneficios cubre la Ley del Seguro Social?', aliases: ['seguro social','ivss','pensiones','jubilacion'] },
+      { id: 'reglamento_general_ley_seguro_social', titulo: 'Reglamento General de la Ley del Seguro Social', categoria: 'seguridad', tipo: 'Reglamento', desc: 'Reglamento general que desarrolla la Ley del Seguro Social.', pregunta: '¿Qué regula el reglamento general de la ley del seguro social?', aliases: ['reglamento seguro social','reglamento ivss'] },
+      { id: 'lopcymat_prevencion_condiciones_medio_ambiente', titulo: 'LOPCYMAT - Prevención y Condiciones de Trabajo', categoria: 'laboral', tipo: 'Ley Orgánica', desc: 'Seguridad, salud y condiciones en el ambiente de trabajo.', pregunta: '¿Qué obligaciones establece la LOPCYMAT sobre seguridad y salud laboral?', aliases: ['lopcymat','seguridad y salud laboral','prevencion condiciones medio ambiente'] },
+      { id: 'providencia_inpsasel_comites_salud_laboral', titulo: 'Providencia INPSASEL - Comités de Salud Laboral', categoria: 'laboral', tipo: 'Providencia', desc: 'Normas sobre comités de seguridad y salud laboral.', pregunta: '¿Qué regula la providencia del INPSASEL sobre comités de salud laboral?', aliases: ['inpsasel','comites de salud laboral','comite seguridad'] },
+      { id: 'ley_organica_educacion_titulos', titulo: 'Ley Orgánica de Educación (Títulos y Certificaciones)', categoria: 'administrativo', tipo: 'Ley Orgánica', desc: 'Disposiciones sobre educación y reconocimiento de títulos.', pregunta: '¿Qué establece la Ley Orgánica de Educación sobre títulos y certificaciones?', aliases: ['ley organica de educacion','educacion','titulos certificaciones'] },
+      { id: 'ley_infogobierno_simplificacion_tramites', titulo: 'Ley de Infogobierno', categoria: 'administrativo', tipo: 'Ley', desc: 'Uso de tecnologías de información en el poder público y trámites electrónicos.', pregunta: '¿Qué plantea la Ley de Infogobierno sobre trámites electrónicos?', aliases: ['infogobierno','gobierno electronico'] },
+      { id: 'ley_simplificacion_tramites_administrativos', titulo: 'Ley de Simplificación de Trámites Administrativos', categoria: 'administrativo', tipo: 'Decreto/Ley', desc: 'Simplificación y racionalización de trámites ante la administración pública.', pregunta: '¿Qué busca la ley de simplificación de trámites administrativos?', aliases: ['simplificacion de tramites administrativos','tramites administrativos'] },
+      { id: 'decreto_4198_cestaticket_historico_derogado', titulo: 'Decreto N° 4.198 Cestaticket (Histórico)', categoria: 'laboral', tipo: 'Decreto', desc: 'Decreto histórico sobre cestaticket socialista (derogado).', pregunta: '¿Cuál fue el propósito del decreto de cestaticket socialista?', aliases: ['cestaticket','decreto 4198','ticket alimentacion'] },
+      { id: 'gaceta_oficial_decreto_cestaticket', titulo: 'Gaceta Oficial - Decreto Cestaticket', categoria: 'laboral', tipo: 'Gaceta', desc: 'Publicación en gaceta oficial del decreto de cestaticket.', pregunta: '¿Qué dispuso la gaceta oficial sobre el decreto de cestaticket?', aliases: ['gaceta oficial cestaticket'] },
+      { id: 'anexo_acta_auditoria_nomina_p14', titulo: 'Anexo: Acta de Auditoría de Nómina', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia para auditoría de nómina (caso práctico).', pregunta: '¿Qué información contiene un acta de auditoría de nómina?', aliases: ['acta auditoria nomina','auditoria de nomina'] },
+      { id: 'anexo_recibo_pago_liquidacion_p07', titulo: 'Anexo: Recibo de Pago y Liquidación', categoria: 'laboral', tipo: 'Anexo', desc: 'Documento de referencia de recibo de pago y liquidación (caso práctico).', pregunta: '¿Qué elementos debe tener un recibo de pago y liquidación?', aliases: ['recibo de pago','liquidacion','recibo liquidacion'] }
     ];
 
-    // Facts estructurados para respuestas directas (capa de razonamiento)
-    const KNOWLEDGE = {
-      constitucion: {
-        id: 'constitucion_republica_bolivariana_venezuela',
-        titulo: 'Constitución de la República Bolivariana de Venezuela (CRBV)',
-        articulos: 350,
-        titulos: 9,
-        capitulos: 33,
-        disposiciones: 'Disposiciones transitorias, una disposición derogatoria y una disposición final',
-        estructura: [
-          'Título I: Principios Fundamentales (Art. 1-9)',
-          'Título II: Del espacio geográfico y la división política (Art. 10-18)',
-          'Título III: De los derechos humanos y garantías, y de los deberes (Art. 19-135)',
-          'Título IV: Del Poder Público (Art. 136-298)',
-          'Título V: De la organización del Poder Público Nacional (Art. 186-298, dentro de Título IV/V según estructura)',
-          'Título VI: Del sistema socioeconómico (Art. 299-321)',
-          'Título VII: De la seguridad de la Nación (Art. 322-332)',
-          'Título VIII: De la protección de la Constitución (Art. 333-339)',
-          'Título IX: De la reforma constitucional (Art. 340-350)'
-        ]
-      }
-    };
+    const EXTERNAL_SOURCES = [
+      { name: 'Gaceta Oficial de Venezuela', url: 'https://www.gacetaoficial.gob.ve/', note: 'Texto oficial de leyes, decretos y resoluciones.' },
+      { name: 'Asamblea Nacional (Leyes)', url: 'https://www.asambleanacional.gob.ve/', note: 'Leyes y proyectos legislativos.' },
+      { name: 'Tribunal Supremo de Justicia', url: 'http://www.tsj.gob.ve/', note: 'Jurisprudencia y decisiones.' },
+      { name: 'Ministerio del Poder Popular para el Transporte (INEA)', url: 'https://www.inea.gob.ve/', note: 'Normativa marítima/acuática (autoridad competente).' }
+    ];
+
+    let METADATA = {};
 
     const corpusGrid = document.getElementById('corpusGrid');
     const resultsList = document.getElementById('resultsList');
@@ -238,18 +224,19 @@
     function normalize(s) {
       return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
-    function tokenize(s) {
-      return normalize(s).match(/[a-z0-9ñ]{3,}/g) || [];
-    }
-    function escapeHtml(s) {
-      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-    function escapeAttr(s) {
-      return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-    }
+    function tokenize(s) { return normalize(s).match(/[a-z0-9ñ]{3,}/g) || []; }
+    function escapeHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function escapeAttr(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
     function labelCat(cat) {
       const map = { constitucional: 'Constitucional', laboral: 'Laboral', tributario: 'Tributario', seguridad: 'Seguridad social', administrativo: 'Administrativo' };
       return map[cat] || cat;
+    }
+
+    async function loadMetadata() {
+      try {
+        const res = await fetch('./corpus/metadata.json');
+        if (res.ok) METADATA = await res.json();
+      } catch (e) { console.warn('metadata no disponible', e); }
     }
 
     function renderCorpus(filter) {
@@ -282,31 +269,38 @@
       });
     }
 
-    function pickRelevantDocs(question, forcedDocId) {
+    function scoreDoc(doc, question, forcedDocId) {
       const q = normalize(question);
       const qTokens = tokenize(question).filter(t => t.length > 3);
-      const scored = CORPUS.map(doc => {
-        let score = 0;
-        const hay = normalize(doc.titulo + ' ' + doc.desc + ' ' + doc.id + ' ' + doc.categoria + ' ' + doc.pregunta);
-        qTokens.forEach(t => { if (hay.includes(t)) score += 2; });
-        if (q.includes('constitucion') || q.includes('derecho fundamental') || q.includes('crbv')) score += doc.id.includes('constitucion') ? 8 : 0;
-        if (q.includes('trabajo') || q.includes('jornada') || q.includes('salario') || q.includes('despido') || q.includes('prestacion') || q.includes('horas extras')) score += (doc.categoria === 'laboral' ? 2 : 0);
-        if (q.includes('lottt')) score += doc.id.includes('lottt') ? 8 : 0;
-        if (q.includes('impuesto') || q.includes('tribut') || q.includes('iva') || q.includes('contribuyente')) score += doc.id.includes('tribut') ? 8 : 0;
-        if (q.includes('seguro social') || q.includes('ivss') || q.includes('pension') || q.includes('jubil')) score += (doc.id.includes('seguro_social') ? 8 : 0);
-        if (q.includes('lopcymat') || q.includes('seguridad laboral') || q.includes('accidente') || q.includes('higiene')) score += doc.id.includes('lopcymat') ? 8 : 0;
-        if (q.includes('inamovilidad')) score += doc.id.includes('inamovilidad') ? 10 : 0;
-        if (q.includes('educacion') || q.includes('titulo')) score += doc.id.includes('educacion') ? 8 : 0;
-        if (q.includes('tramite') || q.includes('infogobierno') || q.includes('administrativ')) score += (doc.categoria === 'administrativo' ? 4 : 0);
-        if (q.includes('cestaticket') || q.includes('alimentacion')) score += doc.id.includes('cestaticket') ? 8 : 0;
-        if (q.includes('liquidacion') || q.includes('recibo')) score += doc.id.includes('recibo') ? 8 : 0;
-        if (q.includes('nomina') || q.includes('auditoria')) score += doc.id.includes('nomina') ? 8 : 0;
-        if (forcedDocId && doc.id === forcedDocId) score += 20;
-        return { doc, score };
-      }).sort((a,b) => b.score - a.score);
-      const top = scored.filter(x => x.score > 0).slice(0, 3);
-      if (top.length) return top.map(x => x.doc);
-      return CORPUS.slice(0, 2);
+      let score = 0;
+      const hay = normalize(doc.titulo + ' ' + doc.desc + ' ' + doc.id + ' ' + doc.categoria + ' ' + (doc.aliases||[]).join(' '));
+      qTokens.forEach(t => { if (hay.includes(t)) score += 2; });
+      // Alias direct matches (strong)
+      (doc.aliases || []).forEach(a => { if (q.includes(normalize(a))) score += 10; });
+      // Topic boosts
+      if (q.includes('constitucion') || q.includes('crbv') || q.includes('carta magna') || q.includes('derecho fundamental')) score += doc.id.includes('constitucion') ? 10 : 0;
+      if (q.includes('lottt') || (q.includes('ley organica del trabajo') && !q.includes('procesal'))) score += doc.id.includes('lottt_ley_organica_del_trabajo') ? 12 : 0;
+      if (q.includes('procesal') && q.includes('trabajo')) score += doc.id.includes('procesal') ? 12 : 0;
+      if (q.includes('cot') || q.includes('tribut')) score += doc.id.includes('tribut') ? 10 : 0;
+      if (q.includes('seguro social') || q.includes('ivss') || q.includes('pension')) score += doc.id.includes('seguro_social') ? 10 : 0;
+      if (q.includes('lopcymat') || q.includes('seguridad y salud')) score += doc.id.includes('lopcymat') ? 10 : 0;
+      if (q.includes('inamovilidad')) score += doc.id.includes('inamovilidad') ? 12 : 0;
+      if (q.includes('infogobierno')) score += doc.id.includes('infogobierno') ? 12 : 0;
+      if (q.includes('tramites administrativos') || (q.includes('simplificacion') && q.includes('tramite'))) score += doc.id.includes('simplificacion_tramites_administrativos') ? 10 : 0;
+      if (q.includes('cestaticket')) score += doc.id.includes('cestaticket') ? 10 : 0;
+      if (q.includes('educacion')) score += doc.id.includes('educacion') ? 10 : 0;
+      if (q.includes('auditoria') && q.includes('nomina')) score += doc.id.includes('nomina') ? 12 : 0;
+      if (q.includes('recibo') || q.includes('liquidacion')) score += doc.id.includes('recibo') ? 10 : 0;
+      if (q.includes('inpsasel') || q.includes('comite')) score += doc.id.includes('inpsasel') ? 10 : 0;
+      if (forcedDocId && doc.id === forcedDocId) score += 30;
+      return score;
+    }
+
+    function pickRelevantDocs(question, forcedDocId) {
+      const scored = CORPUS.map(doc => ({ doc, score: scoreDoc(doc, question, forcedDocId) }))
+        .sort((a,b) => b.score - a.score);
+      const top = scored.filter(x => x.score >= 6); // umbral de relevancia
+      return { top: top.map(x => x.doc), bestScore: scored[0] ? scored[0].score : 0, scored };
     }
 
     async function loadDocChunks(docId) {
@@ -333,12 +327,11 @@
     function bestChunks(chunks, question, limit) {
       limit = limit || 3;
       const qTokens = tokenize(question).filter(t => t.length > 3);
-      if (!qTokens.length) return chunks.slice(0, limit);
+      if (!qTokens.length) return [];
       const scored = chunks.map((c, i) => ({ c, i, s: scoreChunk(c, qTokens) }))
         .filter(x => x.s > 0)
         .sort((a,b) => b.s - a.s || a.i - b.i);
-      if (scored.length) return scored.slice(0, limit).map(x => x.c);
-      return chunks.filter(c => c.length > 80).slice(0, limit);
+      return scored.slice(0, limit);
     }
 
     function detectIntent(question) {
@@ -347,27 +340,90 @@
       if (/cuant[oa]s?\s+(titulo|titulos)/.test(q)) return 'count_titles';
       if (/cuant[oa]s?\s+(capitul|capitulos)/.test(q)) return 'count_chapters';
       if (/que\s+dice\s+el\s+articul|articul[oa]\s+\d+/.test(q)) return 'article_lookup';
-      if (/que\s+es|definicion|significa/.test(q)) return 'definition';
       return 'general';
     }
 
-    function answerFromKnowledge(question, doc) {
-      const intent = detectIntent(question);
-      const k = KNOWLEDGE.constitucion;
-      if (doc && doc.id === k.id && (intent === 'count_articles' || intent === 'count_titles' || intent === 'count_chapters')) {
-        let main = '';
-        if (intent === 'count_articles') {
-          main = `La Constitución de la República Bolivariana de Venezuela tiene <strong>${k.articulos} artículos</strong>, organizados en <strong>${k.titulos} títulos</strong> y <strong>${k.capitulos} capítulos</strong>.`;
-        } else if (intent === 'count_titles') {
-          main = `La Constitución de la República Bolivariana de Venezuela está organizada en <strong>${k.titulos} títulos</strong> (y ${k.articulos} artículos en total).`;
-        } else if (intent === 'count_chapters') {
-          main = `La Constitución de la República Bolivariana de Venezuela contiene <strong>${k.capitulos} capítulos</strong>, distribuidos dentro de sus ${k.titulos} títulos (con ${k.articulos} artículos en total).`;
-        }
-        const structure = '<ul class="answer-points">' + k.estructura.map(x => `<li>${escapeHtml(x)}</li>`).join('') + '</ul>';
-        const extra = `<p class="muted" style="margin-top:10px;">Además incluye: ${escapeHtml(k.disposiciones)}.</p>`;
-        return { html: `<p class="answer-intro">${main}</p>${structure}${extra}`, isDirect: true };
+    function getExternalSuggestions(question) {
+      const q = normalize(question);
+      const suggestions = [];
+      // Always useful official sources
+      suggestions.push(EXTERNAL_SOURCES[0]); // Gaceta
+      suggestions.push(EXTERNAL_SOURCES[1]); // AN
+      suggestions.push(EXTERNAL_SOURCES[2]); // TSJ
+      if (q.includes('maritim') || q.includes('buque') || q.includes('navegac') || q.includes('acuatic') || q.includes('puerto')) {
+        suggestions.unshift(EXTERNAL_SOURCES[3]); // INEA
       }
-      return null;
+      // Deduplicate by name
+      const seen = new Set();
+      return suggestions.filter(s => { if (seen.has(s.name)) return false; seen.add(s.name); return true; }).slice(0, 4);
+    }
+
+    function renderNotInCorpus(question) {
+      const q = escapeHtml(question);
+      const ext = getExternalSuggestions(question);
+      statusLine.textContent = `No encontrado en el corpus: "${question}"`;
+      resultsList.innerHTML = `
+        <article class="result-card answer-card">
+          <div class="result-source">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 4.5l-7.4 12.8A2 2 0 004.6 20h14.8a2 2 0 001.7-2.7l-7.4-12.8a2 2 0 00-3.4 0Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Fuera del corpus del RAG</span>
+          </div>
+          <p class="answer-intro">No encontré información sobre "<strong>${q}</strong>" en los documentos cargados en este RAG.</p>
+          <p class="result-text">Este asistente responde únicamente con base en el corpus normativo incluido (17 documentos: Constitución, LOTTT, COT, IVSS, LOPCYMAT, reglamentos y anexos). No voy a inventar una respuesta.</p>
+          <div style="margin-top:14px;">
+            <p class="result-text" style="font-weight:600; margin-bottom:8px;">Fuentes externas sugeridas (para verificar):</p>
+            <ul class="answer-points">
+              ${ext.map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${escapeHtml(s.name)}</a> — <span class="muted">${escapeHtml(s.note)}</span></li>`).join('')}
+            </ul>
+          </div>
+          <p class="answer-note">Sugerencia: reformula la pregunta usando una de las leyes del corpus, o consulta las fuentes oficiales indicadas.</p>
+        </article>`;
+    }
+
+    function answerFromMetadata(question, doc) {
+      const intent = detectIntent(question);
+      const meta = METADATA[doc.id];
+      if (!meta) return null;
+      if (!(intent === 'count_articles' || intent === 'count_titles' || intent === 'count_chapters')) return null;
+
+      const label = doc.titulo;
+      // No text / not available
+      if (meta.fuente_conteo === 'no_disponible') {
+        return {
+          html: `<p class="answer-intro">No puedo dar un conteo automático confiable para <strong>${escapeHtml(label)}</strong> con el texto cargado en este RAG.</p>
+                 <p class="result-text">${escapeHtml(meta.nota || 'El documento está en el corpus, pero no hay texto extraíble suficiente para contar su estructura automáticamente.')}</p>
+                 <p class="result-text" style="margin-top:10px;">Puedes consultar el documento directamente en el corpus o verificar en la fuente oficial (Gaceta Oficial / ente emisor).</p>`,
+          isDirect: true,
+          warn: true
+        };
+      }
+
+      const parts = [];
+      if (intent === 'count_articles') {
+        if (meta.articulos) {
+          const caveat = meta.fuente_conteo === 'extraido_del_corpus' ? ' (detectados en el texto extraído del corpus; verifica en la fuente oficial)' : '';
+          parts.push(`tiene <strong>${meta.articulos} artículos</strong>${caveat}`);
+        } else {
+          parts.push(`no tiene un conteo de artículos detectable automáticamente en el texto del corpus`);
+        }
+      } else if (intent === 'count_titles') {
+        if (meta.titulos) parts.push(`se organiza en <strong>${meta.titulos} títulos</strong>`);
+        else parts.push(`no tiene un conteo de títulos detectable automáticamente en el texto del corpus`);
+      } else if (intent === 'count_chapters') {
+        if (meta.capitulos) parts.push(`contiene <strong>${meta.capitulos} capítulos</strong>`);
+        else parts.push(`no tiene un conteo de capítulos detectable automáticamente en el texto del corpus`);
+      }
+
+      // Add extra context
+      const extras = [];
+      if (intent !== 'count_articles' && meta.articulos) extras.push(`${meta.articulos} artículos`);
+      if (intent !== 'count_titles' && meta.titulos) extras.push(`${meta.titulos} títulos`);
+      if (intent !== 'count_chapters' && meta.capitulos) extras.push(`${meta.capitulos} capítulos`);
+
+      let htmlOut = `<p class="answer-intro">Según el corpus cargado, <strong>${escapeHtml(label)}</strong> ${parts.join('')}.</p>`;
+      if (extras.length) htmlOut += `<p class="result-text" style="margin-top:8px;">Estructura detectada: ${escapeHtml(extras.join(', '))}.</p>`;
+      if (meta.nota) htmlOut += `<p class="muted" style="margin-top:10px;">Nota: ${escapeHtml(meta.nota)}</p>`;
+      return { html: htmlOut, isDirect: true };
     }
 
     async function runConsult(question, docName) {
@@ -379,36 +435,65 @@
       askBtn.disabled = true;
 
       try {
-        const docs = pickRelevantDocs(q, docName || null);
-        const topDoc = docs[0];
+        const { top, bestScore } = pickRelevantDocs(q, docName || null);
+        const intent = detectIntent(q);
 
-        // 1) Respuesta directa basada en intención + conocimiento estructurado
-        const direct = answerFromKnowledge(q, topDoc);
-        if (direct && direct.isDirect) {
-          statusLine.textContent = `Respuesta para: "${q}"`;
-          resultsList.innerHTML = `
-            <article class="result-card answer-card">
-              <div class="result-source">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
-                <span>Fuente: ${escapeHtml(topDoc.titulo)}</span>
-              </div>
-              ${direct.html}
-              <p class="answer-note">Respuesta directa basada en la estructura oficial del documento. Para el texto completo, consulta la fuente oficial.</p>
-            </article>`;
+        // No relevant doc in corpus
+        if (!top.length || bestScore < 6) {
+          renderNotInCorpus(q);
           return;
         }
 
-        // 2) RAG: recuperar chunks relevantes y sintetizar respuesta
+        const topDoc = top[0];
+
+        // 1) Direct answer from metadata for count intents (works for all 17 docs)
+        if (intent === 'count_articles' || intent === 'count_titles' || intent === 'count_chapters') {
+          const direct = answerFromMetadata(q, topDoc);
+          if (direct && direct.isDirect) {
+            statusLine.textContent = `Respuesta para: "${q}"`;
+            resultsList.innerHTML = `
+              <article class="result-card answer-card">
+                <div class="result-source">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+                  <span>Fuente: ${escapeHtml(topDoc.titulo)}</span>
+                </div>
+                ${direct.html}
+                <p class="answer-note">Respuesta basada en metadatos/estructura del documento dentro de este RAG. Verifica con la fuente oficial para uso legal.</p>
+              </article>`;
+            return;
+          }
+        }
+
+        // 2) RAG: retrieve relevant chunks and answer with evidence
         const answers = [];
-        for (const doc of docs.slice(0, 2)) {
+        for (const doc of top.slice(0, 2)) {
           try {
             const chunks = await loadDocChunks(doc.id);
-            const top = bestChunks(chunks, q, 3);
-            if (top.length) answers.push({ doc, chunks: top });
+            const scored = bestChunks(chunks, q, 3);
+            const strong = scored.filter(x => x.s >= 2);
+            if (strong.length) answers.push({ doc, chunks: strong.map(x => x.c), score: strong[0].s });
           } catch (e) { /* ignore */ }
         }
 
-        if (!answers.length) { renderNoAnswer(q); return; }
+        if (!answers.length) {
+          // Doc matched by name but no textual evidence -> be honest
+          if (topDoc) {
+            statusLine.textContent = `Sin evidencia textual suficiente para: "${q}"`;
+            resultsList.innerHTML = `
+              <article class="result-card answer-card">
+                <div class="result-source">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h9l3 3v13H6V4Z" stroke="currentColor" stroke-width="1.5"/><path d="M15 4v3h3" stroke="currentColor" stroke-width="1.5"/></svg>
+                  <span>Fuente candidata: ${escapeHtml(topDoc.titulo)}</span>
+                </div>
+                <p class="answer-intro">Encontré un documento relacionado en el corpus (${escapeHtml(topDoc.titulo)}), pero no hallé un pasaje textual suficientemente claro para responder con evidencia.</p>
+                <p class="result-text">No voy a inventar la respuesta. Puedes reformular la pregunta con términos más específicos (ej. "artículo", "jornada", "prestaciones") o consultar la fuente oficial.</p>
+                <p class="answer-note">Corpus RAG: respuesta limitada a los documentos cargados.</p>
+              </article>`;
+            return;
+          }
+          renderNotInCorpus(q);
+          return;
+        }
 
         statusLine.textContent = `Respuesta generada para: "${q}"`;
         resultsList.innerHTML = answers.map(({doc, chunks}) => {
@@ -434,26 +519,10 @@
 
       } catch (err) {
         console.error(err);
-        renderNoAnswer(q);
+        renderNotInCorpus(q);
       } finally {
         askBtn.disabled = false;
       }
-    }
-
-    function renderNoAnswer(q) {
-      statusLine.textContent = `No encontré una coincidencia directa para: "${q}"`;
-      const suggestions = pickRelevantDocs(q, null).slice(0,3);
-      resultsList.innerHTML = `
-        <article class="result-card">
-          <p class="result-text">No pude extraer un pasaje exacto para esa pregunta. Prueba reformularla o usa una de estas consultas sugeridas:</p>
-          <div class="result-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            ${suggestions.map(d => `<button class="btn-ghost small" data-suggest="${escapeAttr(d.pregunta)}">${escapeHtml(d.titulo.split('(')[0].trim())}</button>`).join('')}
-          </div>
-        </article>`;
-      resultsList.querySelectorAll('[data-suggest]').forEach(b => b.addEventListener('click', () => {
-        questionInput.value = b.getAttribute('data-suggest');
-        runConsult(questionInput.value);
-      }));
     }
 
     // Events
@@ -484,7 +553,7 @@
     });
 
     // Init
-    renderCorpus('all');
+    loadMetadata().then(() => renderCorpus('all'));
   </script>
 </body>
 </html>
