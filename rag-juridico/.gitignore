@@ -1,10 +1,8 @@
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
 *.pyd
-*.pyc
-__init__.py
 
 # Virtual Environments
 .env
@@ -25,3 +23,7 @@ salida.json
 
 # Backup
 *.bak
+
+# Local tooling
+.netlify/
+.pytest_cache/

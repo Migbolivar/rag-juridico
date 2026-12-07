@@ -1,29 +1,34 @@
-# PRD.md - Product Requirements Document
+# PRD - RAG Jurídico Venezuela
 
-## Problem
-Instituciones públicas y privadas emiten documentos (reposos médicos, títulos universitarios, sentencias legales) que contienen datos sensibles. La falsificación y alteración de estos documentos representa un problema de seguridad y confianza ciudadana. Al mismo tiempo, existe necesidad de digitalizar y publicar expedientes legítimos para agilizar trámites y promover la transparencia.
+## Problema
+Consultar normativa venezolana es lento porque la información está dispersa en PDFs largos y técnicos. Los usuarios necesitan respuestas directas, con fuente, sin leer documentos completos.
 
-## Value Proposition
-Plataforma web inteligente y accesible que verifica la autenticidad de documentos digitales/escaneados y protege la privacidad de los ciudadanos mediante:
-1. Detección de manipulación digital
-2. Cauterado automático de datos sensibles
-3. Huella digital criptográfica para integridad
+## Propuesta de valor
+Una app web (RAG) que responde preguntas en lenguaje natural usando un corpus normativo venezolano local, con dos reglas clave:
+- **Evidencia primero:** responder solo con base en documentos del corpus.
+- **Honestidad:** si la pregunta está fuera del corpus, decirlo claramente y sugerir fuentes oficiales externas.
 
-## Target Users
-- Funcionarios públicos (portal de carga/institucional)
-- Ciudadanas y empresas (portal de verificación pública)
-- Equipos de transparencia y acceso a la información
+## Usuarios
+- Ciudadanos que necesitan orientación rápida sobre leyes venezolanas.
+- Estudiantes/analistas que consultan normativa.
+- Participantes/evaluadores del reto hackathon.
 
-## Core Features
-A. Ingesta Documental y Detección de Fraude
-B. Razonamiento Semántico y Protección de Privacidad
-C. Huella Digital y Seguridad Criptográfica
-D. Interfaz de Usuario y Entregables
+## Alcance actual (MVP)
+- Frontend web en Netlify (`web/`).
+- Corpus de 17 documentos (`data/corpus_normativo/` PDFs + `web/corpus/*.json` texto extraído).
+- Consulta en lenguaje natural con ranking de documentos/chunks.
+- Respuestas directas de conteo/estructura (artículos/títulos/capítulos) para los 17 documentos usando `web/corpus/metadata.json` (curado o detectado del texto extraído).
+- Respuesta honesta cuando no hay evidencia en el corpus + sugerencias de fuentes externas.
+- Backend Flask opcional (`src/app.py`) con endpoints `/api/health`, `/api/legal/fichas`, `/api/legal/titles`, `/api/legal/consult`.
 
-## MVP Scope
-- Procesar PDFs nativos e imágenes (PNG, JPG)
-- Detectar anomalías visuales (firmas falsificadas, sellos clonados)
-- Identificar y redactar datos PII (nombres, cédulas, teléfonos, direcciones, diagnósticos)
-- Generar hash SHA-256 por documento
-- Two portals: institutional + citizen
-- Generar salida.json con formato especificado
+## Fuera de alcance (por ahora)
+- Asesoría legal personalizada o vinculante.
+- Cobertura de leyes fuera del corpus.
+- OCR avanzado para PDFs escaneados sin texto extraíble.
+- Citas artículo-por-artículo verificadas automáticamente para todo el corpus.
+
+## Criterios de calidad
+- No inventar respuestas fuera del corpus.
+- Mostrar fuente del documento cuando se responde con evidencia.
+- Conteos: indicar si son curados o detectados automáticamente del texto extraído.
+- Pruebas básicas en `tests/` pasando.

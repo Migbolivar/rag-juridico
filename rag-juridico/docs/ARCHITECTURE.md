@@ -1,27 +1,39 @@
-# ARCHITECTURE.md - System Architecture
+# Arquitectura - RAG Jurídico Venezuela
 
-## Recommended Tech Stack
-- **Backend**: Python 3.11, FastAPI
-- **Computer Vision**: OpenCV, scikit-image para detección de manipulación visual
-- **NLP**: spaCy 3.x con modelo español (es_core_news_md) para PII detection
-- **Database**: PostgreSQL para metadatos, SQLite para MVP
-- **Cloud Storage**: AWS S3 para documentos originales y redactados
-- **Cloud Computing**: AWS Lambda + API Gateway, o procesamiento local
+## Resumen
+Sistema RAG liviano para consulta legal sobre un corpus fijo de 17 documentos venezolanos.
 
-## Architecture Overview
-1. **Document Ingestion Layer**: Recibe PDFs, imágenes PNG/JPG
-2. **Vision Analysis Module**: Detecta manipulación gráfica (análisis de nivel de error, filtros CV)
-3. **NLP Redaction Module**: Identifica y oculta PII (nombres, cédulas, teléfonos, direcciones, diagnósticos médicos)
-4. **Cryptographic Module**: Genera hash SHA-256, gestiona almacenamiento seguro
-5. **API Layer**: FastAPI endpoints para upload, verification, redaction
-6. **User Interface**: HTML/CSS plantillas para portales institucional y ciudadano
+- **Frontend (Netlify, estático):** `web/index.html` + `web/styles.css`
+- **Datos RAG web:** `web/corpus/*.json` (chunks extraídos) + `web/corpus/metadata.json` (conteos/estructura)
+- **Backend opcional (Flask):** `src/app.py` + `src/legal/document_parser.py` para consulta sobre PDFs
+- **Corpus fuente:** `data/corpus_normativo/*.pdf`
 
-## Data Flow
-Documento Entrada → Vision Analysis → NLP Redaction → Hash Generation → salida.json → Portals
+## Flujo (frontend / web)
+1. Usuario escribe pregunta.
+2. `detectIntent()` clasifica (conteo artículos/títulos/capítulos o consulta general).
+3. `pickRelevantDocs()` puntúa documentos por alias/tokens con umbral de relevancia.
+4. Si no hay evidencia suficiente: responde "no está en el corpus" + fuentes externas sugeridas.
+5. Si es conteo/estructura: responde desde `metadata.json` (curado o detectado del corpus).
+6. Si es consulta general: carga chunks (`web/corpus/<id>.json`), selecciona pasajes relevantes y responde con fuente.
 
-## AI-DLC Integration
-GitHub Actions workflows automatizados:
-- ai-validation.yml: Validación de precisión
-- security-scan.yml: Scanning de dependencias
-- documentation.yml: Auto-generación docs
-- deployment.yml: Despliegue AWS
+## Flujo (backend / API)
+- `LegalCorpus` (`src/legal/document_parser.py`) carga PDFs de `data/corpus_normativo/`.
+- Extrae texto por página (PyPDF2) y busca coincidencias por términos de la pregunta.
+- `POST /api/legal/consult` devuelve coincidencias/fuentes; `GET /api/legal/fichas` expone fichas.
+
+## Componentes
+- `web/index.html`: UI + lógica RAG client-side (intención, relevancia, respuesta honesta).
+- `web/corpus/metadata.json`: metadatos/contadores por documento.
+- `src/app.py`: API Flask.
+- `src/legal/document_parser.py`: carga/búsqueda en PDFs.
+- `tests/`: pruebas básicas.
+
+## Decisiones clave
+- **Corpus cerrado:** no se responde fuera de los 17 documentos.
+- **Honestidad sobre completitud:** si falta texto/evidencia (PDF escaneado), se declara.
+- **Deploy simple:** frontend estático en Netlify; backend opcional para entorno local/integración.
+
+## Limitaciones conocidas
+- Conteos automáticos dependen del texto extraído del PDF (pueden ser parciales).
+- No hay OCR en el flujo actual.
+- La recuperación es léxica (tokens/aliases), no embeddings/vector DB.
