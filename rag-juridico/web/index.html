@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RAG Jurídico Venezuela - Consulta Legal</title>
   <meta name="description" content="Consulta inteligente sobre leyes y normativa venezolana. RAG Jurídico - Hackatón Venezuela INNOVA 2026.">
+  <meta name="theme-color" content="#FAF7F2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#consultar">Saltar al contenido principal</a>
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
@@ -39,7 +41,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- Hero / Search -->
     <section class="hero" id="consultar">
       <div class="container hero-inner">
@@ -122,12 +124,12 @@
         </div>
 
         <div class="filters">
-          <button class="filter-btn active" data-filter="all">Todos</button>
-          <button class="filter-btn" data-filter="constitucional">Constitucional</button>
-          <button class="filter-btn" data-filter="laboral">Laboral</button>
-          <button class="filter-btn" data-filter="tributario">Tributario</button>
-          <button class="filter-btn" data-filter="seguridad">Seguridad social</button>
-          <button class="filter-btn" data-filter="administrativo">Administrativo</button>
+          <button class="filter-btn active" data-filter="all" aria-pressed="true">Todos</button>
+          <button class="filter-btn" data-filter="constitucional" aria-pressed="false">Constitucional</button>
+          <button class="filter-btn" data-filter="laboral" aria-pressed="false">Laboral</button>
+          <button class="filter-btn" data-filter="tributario" aria-pressed="false">Tributario</button>
+          <button class="filter-btn" data-filter="seguridad" aria-pressed="false">Seguridad social</button>
+          <button class="filter-btn" data-filter="administrativo" aria-pressed="false">Administrativo</button>
         </div>
 
         <div id="corpusGrid" class="corpus-grid">
@@ -537,6 +539,7 @@
       resultsList.innerHTML = '';
       clearBtn.style.display = 'inline-flex';
       askBtn.disabled = true;
+      askBtn.setAttribute('aria-busy', 'true');
 
       try {
         const { top, bestScore } = pickRelevantDocs(q, docName || null);
@@ -626,12 +629,16 @@
         renderNotInCorpus(q);
       } finally {
         askBtn.disabled = false;
+        askBtn.setAttribute('aria-busy', 'false');
       }
     }
 
     // Events
     askBtn.addEventListener('click', () => runConsult(questionInput.value, questionInput.dataset.doc || null));
-    questionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConsult(questionInput.value, questionInput.dataset.doc || null); });
+    questionInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runConsult(questionInput.value, questionInput.dataset.doc || null);
+      if (e.key === 'Escape') { clearBtn.click(); }
+    });
     clearBtn.addEventListener('click', () => {
       questionInput.value = '';
       delete questionInput.dataset.doc;
@@ -652,8 +659,9 @@
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         renderCorpus(btn.getAttribute('data-filter'));
       });
     });
